@@ -54,27 +54,9 @@ Các URL local:
 - API health: `http://localhost:4000/api/v1/health`
 - MongoDB: `127.0.0.1:27017`
 
-## Self-host public bằng máy cá nhân
-
-Dùng Docker + Cloudflare Named Tunnel để mở link public mà không cần VPS:
-
-```bash
-PUBLIC_DOMAIN=nextask.example.com \
-CLOUDFLARE_TUNNEL_TOKEN='<token>' \
-NEXT_PUBLIC_TLDRAW_LICENSE_KEY='<license>' \
-./scripts/start-public.sh
-```
-
-Script tạo `.env.public` (ngẫu nhiên secret), bootstrap Mongo auth, seed demo và owner,
-khởi động API/web/Caddy/cloudflared, rồi in URL và tài khoản owner. Dừng bằng
-`./scripts/stop-public.sh`; dữ liệu giữ trong volume.
-
-Cloudflare Public Hostname phải trỏ service `http://public-proxy:8080`. Chi tiết:
-[docs/public-host.md](docs/public-host.md).
-
 ## Tài khoản local
 
-Migration seed owner cũ bằng cấu hình trong `.env` local:
+Migration seed owner local bằng cấu hình trong `.env` local (cả DB mới và DB có board legacy):
 
 ```text
 owner@nextask.local
@@ -238,7 +220,7 @@ npm run test
 npm run test:e2e
 ```
 
-Test API dùng MongoDB replica set thật, không mock database. Test DB Phase 2 là `nextask_phase2_test`; migration test dùng database riêng; có thể override bằng `MONGODB_TEST_URI` và `MONGODB_MIGRATION_TEST_URI`. Global teardown drop các DB test sau mỗi lần chạy. Test realtime dùng Change Streams và Socket.IO client thật; suite hiện có 42 file, 189 test.
+Test API dùng MongoDB replica set thật, không mock database. Test DB Phase 2 là `nextask_phase2_test`; migration test dùng database riêng; có thể override bằng `MONGODB_TEST_URI` và `MONGODB_MIGRATION_TEST_URI`. Test realtime dùng Change Streams và Socket.IO client thật; suite hiện có 42 file, 186 test.
 
 Playwright smoke cần stack Docker và demo seed đang chạy; cài browser một lần bằng
 `npx playwright install chromium`. Biến `E2E_BASE_URL` đổi URL web nếu không dùng cổng 3000.
@@ -280,7 +262,6 @@ Repository Git cục bộ, không tự push. Phase 2A/2B đã phát hành v0.2.0
 - [Phase 8C](docs/phases/08c-cursor-text-search.md)
 - [Phase 9](docs/phases/09-production-v1.md)
 - [Production runbook](docs/production-runbook.md)
-- [Self-host public](docs/public-host.md)
 - [Ghi chú MongoDB](docs/mongodb-notes.md)
 - [Lịch sử phiên](docs/session-log.md)
 - [Quy trình Git](docs/git-workflow.md)

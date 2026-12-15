@@ -4,6 +4,7 @@ import express, { type Express, type Request } from 'express';
 import helmet from 'helmet';
 import type { Connection } from 'mongoose';
 import { pinoHttp } from 'pino-http';
+import { parseCorsOrigins } from './lib/cors-origins.js';
 import type { Logger } from './lib/logger.js';
 import { createOriginGuard } from './middleware/origin-guard.js';
 import { createErrorHandler, notFoundHandler } from './middleware/error-handler.js';
@@ -34,7 +35,8 @@ export function createApp(deps: AppDependencies): Express {
   }
   app.disable('x-powered-by');
   app.use(helmet());
-  app.use(cors({ origin: deps.corsOrigin, credentials: true }));
+  const corsOrigins = parseCorsOrigins(deps.corsOrigin);
+  app.use(cors({ origin: corsOrigins, credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   app.use(requestId);
@@ -44,7 +46,7 @@ export function createApp(deps: AppDependencies): Express {
       genReqId: (request) => (request as unknown as Request).requestId,
     }),
   );
-  app.use(createOriginGuard(deps.corsOrigin));
+  app.use(createOriginGuard(corsOrigins));
 
   app.use(
     '/api/v1/health',

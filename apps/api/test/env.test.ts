@@ -23,6 +23,14 @@ describe('loadEnv', () => {
     expect(env.MONGODB_REPLICA_SET).toBe('rs0');
   });
 
+  it('chấp nhận nhiều origin local', () => {
+    const env = loadEnv({
+      ...validEnv,
+      CORS_ORIGIN: 'http://localhost:3000, http://127.0.0.1:3000',
+    });
+    expect(env.CORS_ORIGIN).toContain('127.0.0.1:3000');
+  });
+
   it('từ chối thiếu MONGODB_URI', () => {
     const input = { ...validEnv, MONGODB_URI: undefined };
     expect(() => loadEnv(input)).toThrow(/MONGODB_URI/);
@@ -68,6 +76,12 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ ...base, CORS_ORIGIN: 'http://nextask.example.com' })).toThrow(
       /CORS_ORIGIN/,
     );
+    expect(() =>
+      loadEnv({
+        ...base,
+        CORS_ORIGIN: 'https://nextask.example.com,http://localhost:3000',
+      }),
+    ).toThrow(/CORS_ORIGIN/);
     expect(() => loadEnv({ ...base, SEED_OWNER_EMAIL: 'demo@example.com' })).toThrow(/SEED_OWNER/);
   });
 });

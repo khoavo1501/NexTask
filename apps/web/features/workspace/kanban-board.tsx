@@ -1,7 +1,15 @@
 'use client';
 
 import type { BoardDto, BoardMemberDetailDto, TaskDto, TaskPriority } from '@nextask/contracts';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { IconAlert, IconCalendar, IconCheck, IconPlus, IconSearch } from '../../components/icons';
+import { dueMeta, initials } from '../../lib/display';
+import {
+  dueToneClass,
+  priorityLabels,
+  priorityOptions,
+  priorityTone,
+} from '../../lib/task-presentation';
 
 export interface KanbanFilters {
   q: string;
@@ -16,6 +24,8 @@ interface KanbanBoardProps {
   filters: KanbanFilters;
   hasMore: boolean;
   loadingMore: boolean;
+  loadingFilters?: boolean;
+  landedTaskId?: string | null;
   onLoadMore: () => void;
   onFiltersChange: (filters: KanbanFilters) => void;
   onEditTask: (task: TaskDto) => void;
@@ -29,28 +39,6 @@ interface KanbanBoardProps {
   ) => Promise<void>;
 }
 
-const priorityLabels: Record<TaskDto['priority'], string> = {
-  low: 'Thấp',
-  medium: 'Trung bình',
-  high: 'Cao',
-  urgent: 'Khẩn cấp',
-};
-
-const priorityClasses: Record<TaskDto['priority'], string> = {
-  low: 'bg-stone-100 text-stone-600',
-  medium: 'bg-sky-100 text-sky-700',
-  high: 'bg-amber-100 text-amber-800',
-  urgent: 'bg-rose-100 text-rose-700',
-};
-
-const priorityOptions: Array<{ value: '' | TaskPriority; label: string }> = [
-  { value: '', label: 'Mọi ưu tiên' },
-  { value: 'low', label: 'Thấp' },
-  { value: 'medium', label: 'Trung bình' },
-  { value: 'high', label: 'Cao' },
-  { value: 'urgent', label: 'Khẩn cấp' },
-];
-
 export function KanbanBoard({
   board,
   tasks,
@@ -58,6 +46,8 @@ export function KanbanBoard({
   filters,
   hasMore,
   loadingMore,
+  loadingFilters = false,
+  landedTaskId = null,
   onLoadMore,
   onFiltersChange,
   onEditTask,
@@ -68,9 +58,36 @@ export function KanbanBoard({
   const [draggingTaskId, setDraggingTaskId] = useState<string | null>(null);
   const [dragOverColumn, setDragOverColumn] = useState<string | null>(null);
   const [dragOverTaskId, setDragOverTaskId] = useState<string | null>(null);
+  // Ô tìm kiếm giữ giá trị cục bộ để gõ không re-render toàn bộ board; chỉ gửi
+  // bộ lọc lên sau khi người dùng ngừng gõ, còn select thì áp dụng ngay.
+  const [query, setQuery] = useState(filters.q);
+  const queryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+  const onFiltersChangeRef = useRef(onFiltersChange);
+  onFiltersChangeRef.current = onFiltersChange;
 
-  const filtersActive =
-    filters.q.trim() !== '' || filters.assigneeId !== '' || filters.priority !== '';
+  useEffect(() => {
+    if (queryTimerRef.current) return;
+    setQuery(filters.q);
+  }, [filters.q]);
+
+  useEffect(
+    () => () => {
+      if (queryTimerRef.current) clearTimeout(queryTimerRef.current);
+    },
+    [],
+  );
+
+  function commitFilters(next: KanbanFilters) {
+    if (queryTimerRef.current) {
+      clearTimeout(queryTimerRef.current);
+      queryTimerRef.current = null;
+    }
+    onFiltersChangeRef.current(next);
+  }
+
+  const filtersActive = query.trim() !== '' || filters.assigneeId !== '' || filters.priority !== '';
   const dragLocked = filtersActive || hasMore;
   const sortedColumns = [...board.columns].sort((a, b) => a.order - b.order);
   const memberNames = new Map(members.map((member) => [member.userId, member.name]));
@@ -84,8 +101,10 @@ export function KanbanBoard({
   }
 
   function assigneeName(assigneeId: string | null): string {
-    if (!assigneeId) return 'Chưa gán';
-    return memberNames.get(assigneeId) ?? (assigneeId === board.ownerId ? 'Owner' : 'Thành viên');
+    if (!assigneeId) return 'Chưa giao';
+    return (
+      memberNames.get(assigneeId) ?? (assigneeId === board.ownerId ? 'Chủ board' : 'Thành viên')
+    );
   }
 
   function dropTask(columnId: string, beforeTaskId: string | null, draggedId = draggingTaskId) {
@@ -100,90 +119,128 @@ export function KanbanBoard({
   }
 
   function clearFilters() {
-    onFiltersChange({ q: '', assigneeId: '', priority: '' });
+    setQuery('');
+    commitFilters({ q: '', assigneeId: '', priority: '' });
+  }
+
+  function handleQueryChange(next: string) {
+    setQuery(next);
+    if (queryTimerRef.current) clearTimeout(queryTimerRef.current);
+    queryTimerRef.current = setTimeout(() => {
+      queryTimerRef.current = null;
+      onFiltersChangeRef.current({ ...filtersRef.current, q: next });
+    }, 250);
   }
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="border-b border-stone-200 px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-semibold text-stone-900">Kanban</h2>
-            <p className="text-xs text-stone-500">Kéo thẻ để đổi cột hoặc vị trí trong cột.</p>
-          </div>
+      <header className="shrink-0 border-b border-line px-3 pb-2.5 pt-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 className="font-display text-[16px] font-semibold tracking-[-0.01em] text-ink">
+            Kanban
+          </h2>
+          <p aria-live="polite" className="text-[11.5px] text-ink-3">
+            {loadingFilters ? 'Đang lọc…' : 'Kéo thẻ để đổi cột hoặc vị trí trong cột.'}
+          </p>
+        </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="mt-2.5 flex items-center gap-1.5">
+          <div className="relative min-w-0 flex-1">
+            <IconSearch className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-ink-3" />
             <input
               type="search"
               aria-label="Tìm task"
-              placeholder="Tìm task..."
-              value={filters.q}
-              onChange={(event) => onFiltersChange({ ...filters, q: event.target.value })}
-              className="w-40 rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs text-stone-800 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+              placeholder="Tìm thẻ theo tiêu đề…"
+              value={query}
+              onChange={(event) => handleQueryChange(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  commitFilters({ ...filtersRef.current, q: query });
+                } else if (event.key === 'Escape' && query !== '') {
+                  event.preventDefault();
+                  setQuery('');
+                  commitFilters({ ...filtersRef.current, q: '' });
+                }
+              }}
+              className="field field-sm w-full pl-8 text-[12.5px]"
             />
-            <select
-              aria-label="Lọc người gán"
-              value={filters.assigneeId}
-              onChange={(event) => onFiltersChange({ ...filters, assigneeId: event.target.value })}
-              className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-800 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
-            >
-              <option value="">Mọi người</option>
-              <option value="none">Chưa gán</option>
-              {members.map((member) => (
-                <option key={member.userId} value={member.userId}>
-                  {member.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Lọc ưu tiên"
-              value={filters.priority}
-              onChange={(event) =>
-                onFiltersChange({
-                  ...filters,
-                  priority: event.target.value as KanbanFilters['priority'],
-                })
-              }
-              className="rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-xs text-stone-800 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
-            >
-              {priorityOptions.map((option) => (
-                <option key={option.value || 'all'} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-            <button
-              type="button"
-              onClick={clearFilters}
-              disabled={!filtersActive}
-              className="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-medium text-stone-600 hover:border-stone-500 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Xóa lọc
-            </button>
           </div>
+          <button
+            type="button"
+            onClick={clearFilters}
+            disabled={!filtersActive}
+            title="Bỏ toàn bộ bộ lọc để xem lại mọi thẻ"
+            className="btn btn-secondary btn-sm shrink-0 px-2.5"
+          >
+            Xóa lọc
+          </button>
+        </div>
+
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+          <select
+            aria-label="Lọc người gán"
+            value={filters.assigneeId}
+            onChange={(event) =>
+              commitFilters({ ...filters, q: query, assigneeId: event.target.value })
+            }
+            className="field field-sm w-full text-[12px]"
+          >
+            <option value="">Mọi người</option>
+            <option value="none">Chưa giao</option>
+            {members.map((member) => (
+              <option key={member.userId} value={member.userId}>
+                {member.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Lọc ưu tiên"
+            value={filters.priority}
+            onChange={(event) =>
+              commitFilters({
+                ...filters,
+                q: query,
+                priority: event.target.value as KanbanFilters['priority'],
+              })
+            }
+            className="field field-sm w-full text-[12px]"
+          >
+            {priorityOptions.map((option) => (
+              <option key={option.value || 'all'} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
         </div>
 
         {filtersActive ? (
-          <p className="mt-2 text-[11px] text-amber-700">Xóa bộ lọc để kéo thả.</p>
+          <p className="mt-2 flex items-start gap-1.5 rounded-[6px] border border-high/30 bg-high/10 px-2 py-1.5 text-[11.5px] font-medium leading-snug text-high">
+            <IconAlert className="mt-px size-3.5 shrink-0" />
+            <span>Đang lọc nên chưa kéo thả được. Bấm “Xóa lọc” để kéo thẻ.</span>
+          </p>
+        ) : hasMore ? (
+          <p className="mt-2 text-[11.5px] leading-snug text-ink-3">
+            Còn thẻ chưa tải về — tải hết để kéo thả.
+          </p>
         ) : null}
-        {!filtersActive && hasMore ? (
-          <p className="mt-2 text-[11px] text-stone-500">Tải hết task để kéo thả.</p>
-        ) : null}
+
         {hasMore ? (
-          <div className="mt-2">
-            <button
-              type="button"
-              onClick={onLoadMore}
-              disabled={loadingMore}
-              className="rounded-lg border border-stone-300 px-2.5 py-1.5 text-xs font-medium text-stone-700 hover:border-stone-500 disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              {loadingMore ? 'Đang tải...' : 'Tải thêm'}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={onLoadMore}
+            disabled={loadingMore}
+            className="btn btn-secondary btn-sm mt-2"
+          >
+            {loadingMore ? 'Đang tải thêm…' : 'Tải thêm thẻ'}
+          </button>
         ) : null}
       </header>
 
-      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto p-3">
+      <div
+        aria-busy={loadingFilters}
+        className="scroll-slim flex min-h-0 flex-1 gap-2.5 overflow-x-auto p-2.5"
+      >
         {sortedColumns.map((column) => {
           const columnTasks = tasksForColumn(column.id);
           const isOver = dragOverColumn === column.id;
@@ -208,38 +265,46 @@ export function KanbanBoard({
                 const taskId = event.dataTransfer.getData('text/plain') || draggingTaskId;
                 dropTask(column.id, null, taskId ?? '');
               }}
-              className={`flex min-w-[145px] flex-1 flex-col rounded-xl border p-2 transition ${
+              className={`flex w-[228px] shrink-0 flex-col rounded-[10px] border sm:w-[236px] ${
                 isOver
-                  ? 'border-amber-400 bg-amber-50'
+                  ? 'border-focus bg-focus/[0.06]'
                   : column.isDone
-                    ? 'border-emerald-200 bg-emerald-50/50'
-                    : 'border-stone-200 bg-stone-50'
+                    ? 'border-go/30 bg-go/[0.05]'
+                    : 'border-line bg-surface-2'
               }`}
             >
-              <div className="flex items-center justify-between px-1 py-1">
-                <h3 className="text-sm font-semibold text-stone-700">{column.name}</h3>
-                <div className="flex items-center gap-1">
-                  <span className="rounded-full bg-white px-2 py-0.5 text-xs text-stone-500">
+              <div className="flex items-center justify-between gap-1 px-2.5 pb-1.5 pt-2.5">
+                <h3 className="flex min-w-0 items-center gap-1.5 font-display text-[13.5px] font-semibold leading-tight text-ink">
+                  {column.isDone ? <IconCheck className="size-3.5 shrink-0 text-go" /> : null}
+                  <span className="truncate">{column.name}</span>
+                </h3>
+                <div className="flex shrink-0 items-center gap-1">
+                  <span
+                    title={`${columnTasks.length} thẻ trong cột`}
+                    className="rounded-[4px] border border-line bg-surface px-1.5 py-0.5 text-[11px] font-semibold tabular-nums text-ink-2"
+                  >
                     {columnTasks.length}
                   </span>
                   <button
                     type="button"
                     onClick={() => onCreateTask(column.id)}
                     aria-label={`Tạo task trong ${column.name}`}
-                    className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-stone-600 hover:bg-stone-100"
+                    title={`Thêm thẻ vào ${column.name}`}
+                    className="grid size-6 place-items-center rounded-[5px] text-ink-2 transition-colors hover:bg-surface hover:text-ink"
                   >
-                    +
+                    <IconPlus className="size-3.5" />
                   </button>
                 </div>
               </div>
 
-              <div className="mt-1 flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto">
+              <div className="scroll-slim flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
                 {columnTasks.map((task) => {
                   const isDragging = draggingTaskId === task._id;
                   const isDragTarget = dragOverTaskId === task._id;
-                  const dueDate = task.dueDate
-                    ? new Date(task.dueDate).toLocaleDateString('vi-VN')
-                    : null;
+                  const landed = landedTaskId === task._id;
+                  const prio = priorityTone[task.priority];
+                  const due = task.dueDate ? dueMeta(task.dueDate) : null;
+                  const assignee = assigneeName(task.assigneeId);
 
                   return (
                     <article
@@ -275,80 +340,115 @@ export function KanbanBoard({
                         const taskId = event.dataTransfer.getData('text/plain') || draggingTaskId;
                         dropTask(column.id, task._id, taskId ?? '');
                       }}
-                      className={`cursor-grab select-none rounded-lg border bg-white p-3 shadow-sm active:cursor-grabbing ${
-                        isDragging ? 'opacity-50' : ''
-                      } ${
-                        isDragTarget ? 'border-amber-400 ring-2 ring-amber-200' : 'border-stone-200'
-                      } ${dragLocked ? 'cursor-default' : ''}`}
+                      className={`group relative shrink-0 select-none rounded-[6px] border bg-surface py-2.5 pl-3 pr-2 transition-colors ${
+                        landed
+                          ? 'promote-landed border-note-line'
+                          : isDragTarget
+                            ? 'border-focus ring-2 ring-focus/25'
+                            : 'border-line hover:border-line-strong'
+                      } ${isDragging ? 'opacity-45' : ''} ${
+                        dragLocked ? 'cursor-default' : 'cursor-grab active:cursor-grabbing'
+                      }`}
                     >
-                      <h4 className="text-sm font-medium leading-snug text-stone-900">
+                      <span
+                        aria-hidden="true"
+                        className={`absolute inset-y-0 left-0 w-[3px] rounded-l-[6px] ${prio.bar}`}
+                      />
+
+                      <div className="flex items-start justify-between gap-2">
+                        <span
+                          className={`inline-flex items-center rounded-[4px] border px-1.5 py-0.5 text-[10.5px] font-semibold leading-tight ${prio.chip}`}
+                        >
+                          {priorityLabels[task.priority]}
+                        </span>
+                        {due ? (
+                          <span
+                            title={`Hạn hoàn thành: ${due.full}`}
+                            className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px] font-medium tabular-nums ${dueToneClass[due.tone]}`}
+                          >
+                            <IconCalendar className="size-3" />
+                            {due.label}
+                          </span>
+                        ) : null}
+                      </div>
+
+                      <h4 className="mt-1.5 break-words text-[13.5px] font-semibold leading-snug text-ink">
                         {task.title}
                       </h4>
 
                       {task.labels.length > 0 ? (
-                        <div className="mt-2 flex flex-wrap gap-1">
+                        <ul aria-label="Nhãn" className="mt-2 flex flex-wrap gap-1">
                           {task.labels.slice(0, 3).map((label) => (
-                            <span
+                            <li
                               key={label}
-                              className="rounded-full bg-violet-50 px-1.5 py-0.5 text-[10px] font-medium text-violet-700"
+                              className="max-w-full truncate rounded-[4px] border border-line bg-surface-2 px-1.5 py-0.5 text-[10.5px] font-medium text-ink-2"
                             >
                               {label}
-                            </span>
+                            </li>
                           ))}
-                        </div>
+                          {task.labels.length > 3 ? (
+                            <li className="px-1 py-0.5 text-[10.5px] text-ink-3">
+                              +{task.labels.length - 3}
+                            </li>
+                          ) : null}
+                        </ul>
                       ) : null}
 
-                      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${priorityClasses[task.priority]}`}
-                        >
-                          {priorityLabels[task.priority]}
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2">
+                        <span className="flex min-w-0 flex-1 items-center gap-1.5 text-[11px] text-ink-2">
+                          {task.assigneeId ? (
+                            <>
+                              <span
+                                aria-hidden="true"
+                                className="grid size-5 shrink-0 place-items-center rounded-full border border-line bg-surface-2 text-[9px] font-bold text-ink-2"
+                              >
+                                {initials(assignee)}
+                              </span>
+                              <span className="truncate">{assignee}</span>
+                            </>
+                          ) : (
+                            <span className="whitespace-nowrap text-ink-3">Chưa giao</span>
+                          )}
                         </span>
-                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-[11px] text-stone-500">
-                          Từ note
-                        </span>
-                        {dueDate ? (
-                          <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] text-rose-700">
-                            {dueDate}
-                          </span>
-                        ) : null}
-                      </div>
-                      <p className="mt-2 text-[11px] text-stone-500">
-                        {assigneeName(task.assigneeId)}
-                      </p>
-                      <div className="mt-2 flex items-center gap-3">
-                        <button
-                          type="button"
-                          onMouseDown={(event) => event.stopPropagation()}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            onEditTask(task);
-                          }}
-                          className="text-[11px] font-medium text-sky-700 hover:underline"
-                        >
-                          Sửa
-                        </button>
-                        {task.sourceItemId ? (
+                        <span className="flex shrink-0 items-center gap-0.5">
                           <button
                             type="button"
                             onMouseDown={(event) => event.stopPropagation()}
                             onClick={(event) => {
                               event.stopPropagation();
-                              onDemoteTask(task);
+                              onEditTask(task);
                             }}
-                            className="text-[11px] font-medium text-rose-700 hover:underline"
+                            aria-label={`Sửa thẻ ${task.title}`}
+                            className="whitespace-nowrap rounded-[5px] px-1.5 py-1 text-[11px] font-semibold text-keep transition-colors hover:bg-keep/10"
                           >
-                            Demote
+                            Sửa
                           </button>
-                        ) : null}
+                          {task.sourceItemId ? (
+                            <button
+                              type="button"
+                              onMouseDown={(event) => event.stopPropagation()}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onDemoteTask(task);
+                              }}
+                              aria-label={`Đưa thẻ ${task.title} về bảng trắng`}
+                              title="Đưa thẻ về bảng trắng"
+                              className="whitespace-nowrap rounded-[5px] px-1.5 py-1 text-[11px] font-semibold text-halt transition-colors hover:bg-halt/10"
+                            >
+                              Về bảng trắng
+                            </button>
+                          ) : null}
+                        </span>
                       </div>
                     </article>
                   );
                 })}
 
                 {columnTasks.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-stone-300 px-3 py-6 text-center text-xs text-stone-400">
-                    Thả task vào đây
+                  <p className="rounded-[6px] border border-dashed border-line-strong px-2 py-5 text-center text-[11.5px] leading-snug text-ink-3">
+                    {dragLocked && filtersActive
+                      ? 'Không có thẻ khớp bộ lọc.'
+                      : 'Chưa có thẻ. Kéo thẻ vào đây hoặc bấm + để thêm.'}
                   </p>
                 ) : null}
               </div>

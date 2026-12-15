@@ -1,11 +1,22 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { DialogFooter, DialogHeader, FormError, Modal } from '../../components/ui/modal';
 import { ApiClientError, createInvitation } from '../../lib/api';
 
 interface InviteDialogProps {
   boardId: string;
   onClose: () => void;
+}
+
+function inviteErrorMessage(caught: unknown): string {
+  if (caught instanceof ApiClientError) {
+    if (caught.code === 'VALIDATION_ERROR') {
+      return 'Email chưa đúng định dạng. Sửa lại email hoặc để trống để tạo link mời chung.';
+    }
+    return `${caught.message} Thử lại sau ít phút.`;
+  }
+  return 'Không tạo được link mời. Kiểm tra kết nối rồi thử lại.';
 }
 
 export function InviteDialog({ boardId, onClose }: InviteDialogProps) {
@@ -14,14 +25,6 @@ export function InviteDialog({ boardId, onClose }: InviteDialogProps) {
   const [error, setError] = useState<string | null>(null);
   const [copyStatus, setCopyStatus] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !pending) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, pending]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +36,7 @@ export function InviteDialog({ boardId, onClose }: InviteDialogProps) {
       const invitation = await createInvitation(boardId, email.trim() ? email.trim() : undefined);
       setInviteLink(`${window.location.origin}${invitation.path}`);
     } catch (caught) {
-      setError(caught instanceof ApiClientError ? caught.message : 'Không tạo được link mời.');
+      setError(inviteErrorMessage(caught));
     } finally {
       setPending(false);
     }
@@ -43,108 +46,103 @@ export function InviteDialog({ boardId, onClose }: InviteDialogProps) {
     if (!inviteLink) return;
     try {
       await navigator.clipboard.writeText(inviteLink);
-      setCopyStatus('Đã copy link');
+      setCopyStatus('Đã sao chép link. Gửi ngay cho người bạn muốn mời nhé.');
     } catch {
-      setCopyStatus('Không copy tự động được, hãy chọn link để copy.');
+      setCopyStatus('Không tự sao chép được — hãy chọn link và sao chép thủ công.');
     }
   }
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/40 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !pending) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="invite-title"
-        className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">
-              Invitation
-            </p>
-            <h2 id="invite-title" className="mt-1 text-xl font-semibold text-stone-900">
-              Mời thành viên
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={pending}
-            className="rounded-lg px-2 py-1 text-sm text-stone-500 hover:bg-stone-100 disabled:opacity-40"
-          >
-            Đóng
-          </button>
-        </div>
+  function createAnother() {
+    setInviteLink(null);
+    setEmail('');
+    setCopyStatus(null);
+    setError(null);
+  }
 
-        {inviteLink ? (
-          <div className="mt-5">
-            <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
-              Link chỉ hiển thị một lần. Hãy copy và gửi cho người cần mời.
+  return (
+    <Modal labelledBy="invite-title" onClose={onClose} closeDisabled={pending}>
+      <DialogHeader
+        id="invite-title"
+        title="Mời thành viên"
+        description="Tạo link mời để đồng đội tham gia board này."
+        onClose={onClose}
+        closeDisabled={pending}
+      />
+
+      {inviteLink ? (
+        <>
+          <div className="px-5 pt-4 sm:px-6">
+            <p className="note-paper rounded-[8px] px-3 py-2.5 text-[13px] font-medium leading-relaxed">
+              Link chỉ hiện một lần. Sao chép và gửi ngay cho người cần mời.
             </p>
+            <label htmlFor="invite-link" className="mt-4 block text-[13px] font-semibold text-ink">
+              Link mời
+            </label>
             <input
+              id="invite-link"
               readOnly
               value={inviteLink}
               onFocus={(event) => event.currentTarget.select()}
-              className="mt-3 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 font-mono text-xs text-stone-700"
+              className="field mt-1.5 font-mono text-[12px]"
             />
             <button
               type="button"
               onClick={() => void copyLink()}
-              className="mt-3 w-full rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700"
+              className="btn btn-primary mt-2.5 w-full"
             >
-              Copy link
+              Sao chép link
             </button>
-            {copyStatus ? <p className="mt-2 text-xs text-stone-500">{copyStatus}</p> : null}
+            <p aria-live="polite" className="mt-2 min-h-4 text-[12px] leading-snug text-ink-2">
+              {copyStatus}
+            </p>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-5">
-            <label htmlFor="invite-email" className="text-sm font-medium text-stone-800">
+          <DialogFooter>
+            <button type="button" onClick={createAnother} className="btn btn-secondary">
+              Tạo link khác
+            </button>
+            <button type="button" onClick={onClose} className="btn btn-primary">
+              Xong
+            </button>
+          </DialogFooter>
+        </>
+      ) : (
+        <form onSubmit={handleSubmit}>
+          <div className="px-5 pt-4 sm:px-6">
+            <label htmlFor="invite-email" className="block text-[13px] font-semibold text-ink">
               Email người nhận (tùy chọn)
             </label>
             <input
               id="invite-email"
               type="email"
+              data-autofocus
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="dongdoi@example.com"
-              className="mt-2 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+              placeholder="dongdoi@congty.com"
+              aria-describedby="invite-email-hint"
+              className="field mt-1.5"
             />
-            <p className="mt-2 text-xs text-stone-500">
-              Nếu nhập email, chỉ tài khoản dùng email đó mới accept được. NexTask chưa gửi email tự
-              động.
+            <p id="invite-email-hint" className="mt-1.5 text-[12px] leading-relaxed text-ink-2">
+              Nếu nhập email, chỉ tài khoản dùng đúng email đó mới nhận được lời mời. NexTask chưa
+              gửi email tự động — bạn sao chép link rồi gửi trực tiếp cho họ.
             </p>
 
-            {error ? (
-              <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
-                {error}
-              </p>
-            ) : null}
-
-            <div className="mt-5 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                disabled={pending}
-                className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 disabled:opacity-40"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={pending}
-                className="rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-50"
-              >
-                {pending ? 'Đang tạo...' : 'Tạo link mời'}
-              </button>
-            </div>
-          </form>
-        )}
-      </section>
-    </div>
+            {error ? <FormError>{error}</FormError> : null}
+          </div>
+          <DialogFooter>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={pending}
+              className="btn btn-secondary"
+            >
+              Hủy
+            </button>
+            <button type="submit" disabled={pending} className="btn btn-primary">
+              {pending ? 'Đang tạo link…' : 'Tạo link mời'}
+            </button>
+          </DialogFooter>
+        </form>
+      )}
+    </Modal>
   );
 }

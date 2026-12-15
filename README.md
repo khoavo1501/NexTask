@@ -1,201 +1,192 @@
 # NexTask
 
-Whiteboard và Kanban cho team Agile, gộp brainstorm và thực thi trên cùng một board.
+**NexTask** là ứng dụng board cộng tác cho team Agile. Nó gộp **whiteboard brainstorm**, **dot voting**, **Kanban** và **activity log** trên cùng một workspace, cho phép chuyển ý tưởng thành task và theo dõi quá trình thực thi theo thời gian thực.
 
-Phiên bản hiện tại: `1.0.0`.
+Phiên bản trong workspace: `1.0.1`
 
-## Trạng thái hiện tại
+## Tính năng
 
-- Phase 0: Docker Compose, MongoDB replica set, health.
-- Phase 1: tldraw note, Promote transaction, Kanban, badge sau reload.
-- Phase 2A: tài khoản, JWT cookie, board membership, Owner/Member, invitation link.
-- Phase 2B: `$jsonSchema` validator, expectedVersion, item sync transaction, client conflict handling.
-- Phase 3A: fractional ordering, filter/search task, unique order index, explain.
-- Phase 3B: tạo/sửa task tay, Owner quản lý cột, UI dialog.
-- Phase 4: Change Streams per board, checkpoint/resume, Socket.IO auth/room, Kanban/badge
-  realtime, whiteboard refetch và presence.
-- Phase 5A: Demote transaction, activity promote/demote TTL 90 ngày, dialog Demote và tab
-  hoạt động.
-- Phase 5B: batch promote từ multi-select note, undo promote trong 10 phút, fault injection.
-- Phase 6: dot voting có quota `voter_budgets`, kết quả vote, báo cáo stalled ideas/tasks,
-  UI vote/quota và tab Báo cáo.
-- Phase 7: seed demo idempotent, profiler script, backup/restore drill, README/test hoàn thiện.
-- Phase 8A: Owner chỉnh `votingLimit`/`minVotes`/`stalledAfterDays` trong transaction với
-  `voter_budgets`; Playwright smoke cho login → demo board → Kanban → Cài đặt → Báo cáo.
-- Phase 8B: frame tldraw nhóm note, sync/hydrate frame + note con, seed Start/Stop/Continue,
-  promote/vote/report chỉ áp dụng note.
-- Phase 8C: cursor pagination task, nút `Tải thêm`, khóa drag khi còn trang, text index
-  title/description; `q` là token search, không substring.
-- Phase 9: production compose + Caddy HTTPS, Mongo auth/keyfile, CI, backup/restore,
-  runbook; release candidate `1.0.0`, chờ live deploy.
+- **Whiteboard tldraw**: tạo note, frame và ghi chú trực quan; bố trí theo nhóm Start / Stop / Continue.
+- **Promote & Demote**: chuyển note thành task Kanban trong transaction, hoặc đưa task trở lại whiteboard.
+- **Kanban linh hoạt**: cột tùy chỉnh, đánh thứ tự fractional, kéo thả, giao task, nhãn, mức ưu tiên và deadline.
+- **Đồng bộ realtime**: MongoDB Change Streams và Socket.IO cập nhật board, task, presence và trạng thái promote.
+- **Dot voting**: giới hạn phiếu theo user và board; xem kết quả vote, quota và task/ý tưởng bị kẹt.
+- **Hoạt động & hoàn tác**: lưu lịch sử board, TTL 90 ngày và hoàn tác promote trong cửa sổ 10 phút.
+- **Quản lý board**: đăng ký, đăng nhập, Owner/Member, lời mời qua link và cấu hình board/cột.
+- **Tìm kiếm & phân trang**: lọc Kanban theo từ khóa, người phụ trách, ưu tiên và tải thêm theo cursor.
+- **Bảo vệ dữ liệu**: optimistic concurrency, transaction MongoDB, index unique và validation ở tầng API/database.
 
-## Yêu cầu
+## Công nghệ
 
-- Docker và Docker Compose
-- Node.js 26 và npm 12 cho phát triển ngoài container
+| Thành phần | Công nghệ |
+| --- | --- |
+| Monorepo | npm workspaces |
+| Frontend | Next.js 16, React 19, Tailwind CSS 4, tldraw |
+| Backend | Express 5, TypeScript 6 |
+| Database | MongoDB 8 replica set |
+| Validation | Zod, Mongoose, MongoDB `$jsonSchema` |
+| Realtime | Socket.IO, MongoDB Change Streams |
+| Xác thực | Argon2, JWT trong cookie HttpOnly |
+| Sắp xếp | fractional-indexing |
+| Test | Vitest, Supertest, MongoDB thật, Playwright |
+| Triển khai | Docker Compose, Caddy, HTTPS |
 
-## Chạy toàn hệ thống
+## Cấu trúc repository
+
+```text
+NexTask/
+├── apps/
+│   ├── api/                 Express API, migrations, modules, realtime
+│   └── web/                 Next.js App Router và giao diện board
+├── packages/
+│   └── contracts/           Zod schemas, DTO và mã lỗi dùng chung
+├── docker/
+│   └── mongo/               Khởi tạo replica set local
+├── deploy/
+│   ├── Caddyfile            Reverse proxy và TLS
+│   └── mongo/               Mongo bootstrap cho production
+├── docs/                    Kiến trúc, runbook, MongoDB và lịch sử giai đoạn
+├── docker-compose.yml       Môi trường development
+├── docker-compose.prod.yml  Môi trường production
+└── package.json             Scripts workspace
+```
+
+## Kiến trúc tổng quát
+
+```mermaid
+flowchart LR
+    Browser[Trình duyệt] --> Web[Next.js]
+    Browser -->|REST| API[Express API]
+    Browser <-->|Socket.IO| API
+    Web -->|API nội bộ| API
+    API --> Mongo[(MongoDB 8 replica set)]
+    Mongo -->|Change Streams| API
+```
+
+- Whiteboard và Kanban là hai biểu diễn của cùng một board.
+- `items` lưu nội dung/shape của whiteboard; `tasks` lưu task Kanban.
+- Promote/Demote cập nhật hai collection trong cùng một MongoDB transaction.
+- Change Streams phát sự kiện theo board, còn Socket.IO chuyển tiếp tới room tương ứng.
+- `expectedVersion`/`version` giúp ngăn ghi đè thay đổi stale.
+
+Chi tiết mô hình dữ liệu, transaction, index và quyết định kỹ thuật nằm tại [docs/architecture.md](docs/architecture.md).
+
+## Yêu cầu môi trường
+
+- Docker Desktop hoặc Docker Engine
+- Docker Compose
+- Node.js `>=26.0.0` và npm (chỉ cần khi chạy ngoài container)
+
+## Chạy local bằng Docker
 
 ```bash
 docker compose up --build
 ```
 
-Sau lần build đầu, có thể dùng:
+Sau build đầu tiên:
 
 ```bash
 docker compose up
 ```
 
-Compose chạy service một lần `migrate` trước API. API chỉ khởi động khi migration version hiện tại đã áp dụng.
+Compose chạy migration trước khi khởi động API. Các địa chỉ mặc định:
 
-Các URL local:
+| Dịch vụ | URL |
+| --- | --- |
+| Web | http://localhost:3000 |
+| API health | http://localhost:4000/api/v1/health |
+| MongoDB | `127.0.0.1:27017` |
 
-- Web: `http://localhost:3000`
-- API health: `http://localhost:4000/api/v1/health`
-- MongoDB: `127.0.0.1:27017`
-
-## Tài khoản local
-
-Migration seed owner local bằng cấu hình trong `.env` local (cả DB mới và DB có board legacy):
+Tài khoản owner development được seed từ `.env.example`:
 
 ```text
-owner@nextask.local
-nextask-local-owner-2026
+Email: owner@nextask.local
+Mật khẩu: nextask-local-owner-2026
 ```
 
-Đây là giá trị dev-only trong `.env.example`, không dùng ngoài local. Seed owner giữ `_id` demo cũ nên board và dữ liệu Phase 1 vẫn mở được.
+Đây chỉ là credential development và không được dùng cho production.
 
-Seed board demo (idempotent, reset riêng board `NexTask Demo Retro`):
+## Chạy cho phát triển
+
+```bash
+cp .env.example .env
+docker compose up -d mongo mongo-init
+npm install
+npm run db:migrate
+npm run db:seed
+npm run dev
+```
+
+`npm run dev` chạy đồng thời API và Web, đồng thời build workspace contracts trước.
+
+## Luồng demo
+
+1. Đăng nhập bằng tài khoản owner development hoặc đăng ký tài khoản mới.
+2. Tạo board hoặc mở board demo.
+3. Tạo note hoặc frame trên whiteboard.
+4. Chọn note và promote thành task.
+5. Chỉnh task, gán người phụ trách, đổi cột hoặc kéo thả trên Kanban.
+6. Bật thêm tab để kiểm tra realtime, presence và đồng bộ activity.
+7. Owner mời thành viên bằng invitation link.
+8. Dùng tab **Báo cáo** để xem task kẹt và ý tưởng cần xử lý.
+
+Board demo có thể seed lại bằng:
 
 ```bash
 npm run db:seed
 ```
 
-Tài khoản member demo local: `demo.member1@nextask.local` và
-`demo.member2@nextask.local`, mật khẩu `demo-only-password-2026`. Không dùng ngoài local.
+Seed demo là idempotent; không dùng seed hoặc credential demo khi triển khai production.
 
-Người dùng khác có thể đăng ký tài khoản mới. Owner tạo invitation link trong board; Member mở link để tham gia. Hệ thống chưa gửi email tự động.
+## Cấu hình
 
-## Luồng thử
+### Local
 
-1. Mở web, đăng nhập seed owner hoặc đăng ký.
-2. Tạo board nếu chưa có.
-3. Chọn công cụ `Note`, bấm lên canvas và nhập nội dung.
-4. Chọn ghi chú, bấm `Promote thành task`, chọn cột và xác nhận.
-5. Kéo task trên Kanban sang cột khác.
-6. Mở thêm tab hoặc client khác trên cùng board: task tạo/move cập nhật Kanban và
-   badge `Đã thành task` ngay, không cần reload.
-7. Sửa note từ client khác: whiteboard refetch snapshot và hiện notice.
-8. Owner bấm `Mời`, copy invitation link.
-9. Tài khoản Member đăng nhập, mở link, accept và làm việc trên board.
-10. Member không thấy nút `Mời`/`Đổi tên`; gọi API trực tiếp vẫn bị server chặn `403`.
+Các giá trị local mẫu nằm trong `.env.example`. Các cấu hình quan trọng:
 
-`Done` xác định bằng trường `isDone` của cột. Task move từ client khác đến qua Change
-Streams + Socket.IO; whiteboard không live-merge tldraw mà refetch snapshot khi item đổi.
+- `MONGODB_URI`: connection string tới replica set.
+- `JWT_SECRET`: khóa ký session.
+- `COOKIE_SECURE=false`: bắt buộc cho HTTP local.
+- `CORS_ORIGIN`: origin được phép truy cập API.
+- `SEED_OWNER_*`: tài khoản owner development.
 
-## Đồng bộ và xung đột
+Luôn dùng replica set URI có `directConnection=true` hoặc cấu hình host phù hợp khi kết nối MongoDB bên ngoài Docker.
 
-- Board rename, task move, promote và item sync đều gửi `expectedVersion` (promote dùng
-  `expectedItemVersion`); item mới trong sync gửi `0`.
-- Nếu version đã cũ, API trả `409 VERSION_CONFLICT` kèm `currentVersion` (sync thêm
-  `shapeId`). UI board/task/promote/rename tải lại workspace và hiện notice.
-- Whiteboard gặp 409 sẽ refetch version item, cập nhật map version và thử lại một lần;
-  conflict lần hai hiện lỗi thay vì ghi đè.
-- Sync gửi `deleted[]` tường minh cho note đã xóa; note không có trong payload và không
-  có trong `deleted` được giữ nguyên.
-- Toàn bộ sync chạy trong transaction; một item stale làm cả request không ghi.
+### Production
 
-## Kanban ordering và filter
-
-- Kéo thả dùng `POST /tasks/:taskId/move` với `beforeTaskId`; server tự sinh fractional
-  `order`, không cập nhật hàng loạt.
-- Thả lên card để chèn trước; thả vùng trống cuối cột để append; kéo sang cột khác được.
-- `GET /tasks` lọc theo `columnId`, `assigneeId`, `priority`, `labels`, `q`; trả tối đa
-  100 task kèm `meta.hasMore`.
-- Filter đang bật thì tạm khóa kéo thả để tránh chèn sai tương quan với task bị ẩn.
-- Chưa có cursor pagination; thu hẹp filter nếu còn task chưa tải.
-
-## Task và cột
-
-- `POST /tasks` tạo task tay, append cuối cột; `PATCH /tasks/:taskId` sửa title,
-  description, assignee, labels, priority, due date với `expectedVersion`.
-- Assignee phải là member board; sửa task không đổi cột/order.
-- Owner dùng `PATCH /boards/:boardId/columns` để thêm/đổi tên/đổi thứ tự cột, chọn cột
-  Done; board phải có 1–12 cột và đúng một cột Done.
-- Không xóa cột còn task active; API trả `409 COLUMN_NOT_EMPTY`.
-- Task tạo tay có `sourceItemId`/`origin` null; sửa task không đồng bộ ngược item nguồn.
-
-## Realtime và presence
-
-- Socket.IO dùng chung HTTP server API (cổng `4000`), xác thực cookie JWT khi handshake
-  và kiểm tra membership trước khi vào room board.
-- Mỗi board có watcher Change Streams riêng cho `items` và `tasks`; event phát vào room
-  dưới dạng envelope `{ id, boardId, type, version, occurredAt, payload }`.
-- Kanban/badge cập nhật từ event; item event khiến client refetch snapshot và remount
-  whiteboard, không live-merge tldraw/CRDT.
-- Resume token lưu trong `change_stream_checkpoints`; oplog cuốn hoặc token hỏng phát
-  `board:resync` để client tải lại snapshot.
-- Presence/cursor chỉ trong bộ nhớ API; v1 chạy một instance, không Redis adapter.
-
-## Demote và hoạt động
-
-- `POST /boards/:boardId/tasks/:taskId/demote` đưa task về whiteboard trong transaction:
-  task chuyển `lifecycle=demoted`, item `promotedTaskId=null`, cả hai tăng version.
-- Demote giữ task trong database và ghi activity `item.demoted`; promote ghi
-  `item.promoted` với `undoableUntil` 10 phút cho Phase 5B.
-- Activity TTL 90 ngày; `GET /boards/:boardId/activities?limit=50` trả hoạt động gần nhất.
-- UI có nút Demote cho task từ note (task tạo tay không có), dialog xác nhận và tab
-  `Hoạt động`; realtime gỡ task/badge khi client khác demote.
-- `POST /items/promote-batch` nhận tối đa 100 note từ multi-select, chạy một transaction
-  và ghi activity từng note.
-- `POST /activities/:activityId/undo` hoàn tác promote trong 10 phút nếu task chưa sửa
-  hoặc di chuyển; nút Undo nằm trong tab Hoạt động.
-
-## Voting và báo cáo
-
-- Mỗi user một phiếu/item; quota board-user lưu trong `voter_budgets`; vote/unvote chạy
-transaction và không tăng `item.version`.
-- `GET /votes/results` trả vote count, voters, usage và quota của viewer.
-- `GET /reports/stalled-ideas` trả ý tưởng nhiều vote chưa promote và task bị kẹt; UI ở tab
-  `Báo cáo`.
-
-## Phát triển local
-
-Khởi động MongoDB replica set và migration:
+Sao chép `.env.production.example` thành `.env.production`, tạo secret riêng và cấu hình domain/TLS:
 
 ```bash
-docker compose up -d mongo mongo-init
-cp .env.example .env
-npm install
-npm run db:migrate
-npm run dev
+cp .env.production.example .env.production
+chmod 600 .env.production
 ```
 
-API tự đọc `.env` ở thư mục gốc. Khi chạy ngoài Docker, dùng URI có `directConnection=true` vì member của replica set được cấu hình là `mongo:27017`.
+Triển khai:
+
+```bash
+docker compose --env-file .env.production -f docker-compose.prod.yml build
+docker compose --env-file .env.production -f docker-compose.prod.yml up -d
+```
+
+Production sử dụng MongoDB auth/keyfile, Caddy TLS, cookie secure và network nội bộ cho API/Mongo/Web. Xem chi tiết tại [docs/production-runbook.md](docs/production-runbook.md).
 
 ## Migration và backup
 
-- Migration nằm trong `apps/api/src/db/migrations`; trạng thái lưu ở `schema_migrations`.
-- Chạy thủ công: `npm run db:migrate`.
-- Trước migration dữ liệu thật, backup:
+Migration nằm trong `apps/api/src/db/migrations` và trạng thái được lưu trong `schema_migrations`.
+
+```bash
+npm run db:migrate
+```
+
+Trước khi migration dữ liệu thật, luôn tạo backup:
 
 ```bash
 mkdir -p backups
-docker compose exec -T mongo mongodump --archive --gzip --db=nextask > backups/nextask-before-migration.gz
+docker compose exec -T mongo mongodump \
+  --archive --gzip --db=nextask > backups/nextask-before-migration.gz
 ```
 
-- Backup local đã dùng cho Phase 2A: `backups/nextask-before-2a-2026-10-28.gz`.
-- Backup local đã dùng cho Phase 2B: `backups/nextask-before-2b-2026-10-28.gz`.
-- Backup local đã dùng cho Phase 3A: `backups/nextask-before-3a-2026-11-10.gz`.
-- Backup local đã dùng cho Phase 4: `backups/nextask-before-4-2026-11-10.gz`.
-- Backup local đã dùng cho Phase 5A: `backups/nextask-before-5a-2026-11-10.gz`.
-- Backup Phase 7: `backups/nextask-phase7-20261117-180043.gz`.
-- Migration `002-phase-2b` áp `$jsonSchema` cho `users`, `boards`, `items`, `tasks`,
-  `invitations`; không tự sửa dữ liệu cũ.
-- Migration `003-phase-3a` thêm index Kanban/order; migration `004-phase-4` tạo
-  `change_stream_checkpoints` và bật pre/post images cho `items`/`tasks`; migration
-  `005-phase-5a` tạo `activities`, TTL 90 ngày và field demote cho task.
-- Không xóa backup hoặc chạy migration trên dữ liệu chưa backup.
+Không chạy migration hoặc restore trên dữ liệu chưa được backup.
 
 ## Kiểm tra
 
@@ -207,48 +198,32 @@ npm run test
 npm run test:e2e
 ```
 
-Test API dùng MongoDB replica set thật, không mock database. Test DB Phase 2 là `nextask_phase2_test`; migration test dùng database riêng; có thể override bằng `MONGODB_TEST_URI` và `MONGODB_MIGRATION_TEST_URI`. Test realtime dùng Change Streams và Socket.IO client thật; suite hiện có 42 file, 186 test.
+Hoặc chạy nhóm kiểm tra chính:
 
-Playwright smoke cần stack Docker và demo seed đang chạy; cài browser một lần bằng
-`npx playwright install chromium`. Biến `E2E_BASE_URL` đổi URL web nếu không dùng cổng 3000.
+```bash
+npm run verify
+```
 
-## Bảo mật local
+- Test API chạy integration với MongoDB replica set thật.
+- Test realtime dùng Change Streams và Socket.IO client thật.
+- Playwright smoke cần stack Docker, Web/API và dữ liệu demo đang chạy.
+- Cài Chromium cho Playwright một lần:
 
-- JWT nằm trong cookie HttpOnly, SameSite=Lax; local đặt `COOKIE_SECURE=false`, production phải bật.
-- `JWT_SECRET`, seed owner password và Mongo local chỉ dành cho phát triển.
-- MongoDB local không bật auth và chỉ publish cổng ra `127.0.0.1`.
-- Auth endpoint có rate limit; CORS giới hạn origin; mutation có kiểm tra Origin.
-- `$jsonSchema` strict/error là chốt chặn cuối ở DB; zod vẫn kiểm tra request ở API.
-- Không dùng nguyên trạng cho production; production cần secret management, auth DB, TLS và mạng riêng.
+```bash
+npx playwright install chromium
+```
 
-## tldraw license
-
-Bản web build production nên tldraw hiển thị license watermark. Cần license key phù hợp trước khi dùng thương mại hoặc phát hành production.
-
-## Git
-
-Repository Git cục bộ, không tự push. Phase 2A/2B đã phát hành v0.2.0; Phase 3A/3B đã merge vào `main` tại `d327c74` (v0.3.0). Phase 4 đã phát hành v0.4.0: bump tại `7276612`, merge `main` tại `18588e6`, tag annotated `v0.4.0`. Phase 5A/5B đã phát hành v0.5.0: bump `ccffef6`, merge `main` tại `ff9734d`, tag annotated `v0.5.0`. Phase 6 đã phát hành v0.6.0. Phase 7 đã phát hành v0.7.0: bump `d2f8fba`, merge `main` tại `f1fd124`, tag annotated `v0.7`. Phase 8A, 8B và 8C đã phát hành v0.8.0: bump `25ea7c5`, merge `main` tại `f78c85f`, tag annotated `v0.8`. Phase 9 đã merge `main` tại `99d2dfc` (release candidate 1.0.0); tag `v1.0` chờ live deploy/smoke. Tag `v0.2.0`–`v0.7` giữ nguyên. Quy tắc branch, merge và identity nằm trong [docs/git-workflow.md](docs/git-workflow.md).
+Biến `E2E_BASE_URL` có thể thay đổi URL web mặc định `http://localhost:3000`.
 
 ## Tài liệu
 
-- [Kiến trúc](docs/architecture.md)
-- [Giai đoạn 0](docs/phases/00-setup.md)
-- [Giai đoạn 1](docs/phases/01-vertical-slice.md)
-- [Đề xuất Phase 2](docs/phases/02-proposal.md)
-- [Phase 2A](docs/phases/02a-auth-membership.md)
-- [Phase 2B](docs/phases/02b-data-integrity.md)
-- [Phase 3A](docs/phases/03a-kanban-ordering.md)
-- [Phase 3B](docs/phases/03b-task-editing-columns.md)
-- [Phase 4](docs/phases/04-realtime.md)
-- [Phase 5A](docs/phases/05a-demote-activity.md)
-- [Phase 5B](docs/phases/05b-batch-undo.md)
-- [Phase 6](docs/phases/06-voting-reports.md)
-- [Phase 7](docs/phases/07-ops-seed.md)
-- [Phase 8A](docs/phases/08a-settings-e2e.md)
-- [Phase 8B](docs/phases/08b-frames.md)
-- [Phase 8C](docs/phases/08c-cursor-text-search.md)
-- [Phase 9](docs/phases/09-production-v1.md)
-- [Production runbook](docs/production-runbook.md)
+- [Kiến trúc và quyết định thiết kế](docs/architecture.md)
+- [Runbook production](docs/production-runbook.md)
 - [Ghi chú MongoDB](docs/mongodb-notes.md)
-- [Lịch sử phiên](docs/session-log.md)
 - [Quy trình Git](docs/git-workflow.md)
+- [Lịch sử phiên và giai đoạn](docs/session-log.md)
+- [Các giai đoạn phát triển](docs/phases/)
+
+## Ghi chú license
+
+Bản Web production của tldraw có thể yêu cầu license key để bỏ watermark. Cấu hình `NEXT_PUBLIC_TLDRAW_LICENSE_KEY` trước khi phát hành thương mại hoặc production.

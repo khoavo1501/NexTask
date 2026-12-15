@@ -1,7 +1,8 @@
 'use client';
 
 import type { BoardDto, BoardMemberDetailDto, TaskDto, TaskPriority } from '@nextask/contracts';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { DialogFooter, DialogHeader, FormError, Modal } from '../../components/ui/modal';
 import { ApiClientError, createTask, isVersionConflict, updateTask } from '../../lib/api';
 
 interface TaskEditorDialogProps {
@@ -36,6 +37,16 @@ function dueDateToIso(value: string): string | null {
   return value ? new Date(`${value}T00:00:00.000Z`).toISOString() : null;
 }
 
+function taskErrorMessage(caught: unknown): string {
+  if (caught instanceof ApiClientError) {
+    if (caught.code === 'VALIDATION_ERROR') {
+      return 'Có trường chưa hợp lệ: tiêu đề tối đa 200 ký tự, mô tả tối đa 5000 ký tự, tối đa 10 nhãn. Sửa lại rồi lưu.';
+    }
+    return `${caught.message} Kiểm tra lại thông tin rồi thử lại.`;
+  }
+  return 'Không lưu được thẻ. Kiểm tra kết nối rồi thử lại.';
+}
+
 export function TaskEditorDialog({
   board,
   members,
@@ -45,8 +56,9 @@ export function TaskEditorDialog({
   onSaved,
   onConflict,
 }: TaskEditorDialogProps) {
+  const sortedColumns = [...board.columns].sort((a, b) => a.order - b.order);
   const [columnId, setColumnId] = useState(
-    task?.columnId ?? initialColumnId ?? board.columns[0]?.id ?? '',
+    task?.columnId ?? initialColumnId ?? sortedColumns[0]?.id ?? '',
   );
   const [title, setTitle] = useState(task?.title ?? '');
   const [description, setDescription] = useState(task?.description ?? '');
@@ -56,14 +68,6 @@ export function TaskEditorDialog({
   const [dueDate, setDueDate] = useState(task?.dueDate ? task.dueDate.slice(0, 10) : '');
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !pending) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, pending]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,117 +100,131 @@ export function TaskEditorDialog({
         onConflict();
         return;
       }
-      setError(caught instanceof ApiClientError ? caught.message : 'Không lưu được task.');
+      setError(taskErrorMessage(caught));
     } finally {
       setPending(false);
     }
   }
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/40 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !pending) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="task-editor-title"
-        className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">
-              {task ? 'Sửa task' : 'Tạo task'}
-            </p>
-            <h2 id="task-editor-title" className="mt-1 text-xl font-semibold text-stone-900">
-              {task ? 'Cập nhật công việc' : 'Thêm công việc vào Kanban'}
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={pending}
-            className="rounded-lg px-2 py-1 text-sm text-stone-500 hover:bg-stone-100 disabled:opacity-40"
-          >
-            Đóng
-          </button>
-        </div>
+  const currentColumnName = task
+    ? (sortedColumns.find((column) => column.id === task.columnId)?.name ?? task.columnId)
+    : null;
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+  return (
+    <Modal labelledBy="task-editor-title" onClose={onClose} closeDisabled={pending} size="lg">
+      <DialogHeader
+        id="task-editor-title"
+        title={task ? 'Sửa thẻ task' : 'Thêm thẻ vào Kanban'}
+        description={
+          task
+            ? 'Cập nhật thông tin thẻ rồi lưu lại.'
+            : 'Điền thông tin cơ bản; bạn có thể bổ sung sau khi thẻ đã nằm trên Kanban.'
+        }
+        onClose={onClose}
+        closeDisabled={pending}
+      />
+      <form onSubmit={handleSubmit}>
+        <div className="px-5 pt-4 sm:px-6">
           {task ? (
-            <p className="rounded-xl bg-stone-100 px-3 py-2 text-xs text-stone-600">
-              Cột:{' '}
-              {board.columns.find((column) => column.id === task.columnId)?.name ?? task.columnId}
+            <p className="flex flex-wrap items-center gap-1.5 text-[12.5px] text-ink-2">
+              Đang ở cột
+              <span className="rounded-[4px] border border-line bg-surface-2 px-1.5 py-0.5 text-[12px] font-semibold text-ink">
+                {currentColumnName}
+              </span>
+              <span className="text-ink-3">· đổi cột bằng cách kéo thả thẻ trên Kanban.</span>
             </p>
           ) : (
-            <label className="block text-sm font-medium text-stone-800">
-              Cột
+            <>
+              <label htmlFor="task-column" className="block text-[13px] font-semibold text-ink">
+                Cột
+              </label>
               <select
+                id="task-column"
                 value={columnId}
                 onChange={(event) => setColumnId(event.target.value)}
                 disabled={pending}
-                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+                className="field mt-1.5"
               >
-                {board.columns.map((column) => (
+                {sortedColumns.map((column) => (
                   <option key={column.id} value={column.id}>
                     {column.name}
                   </option>
                 ))}
               </select>
-            </label>
+            </>
           )}
 
-          <label className="block text-sm font-medium text-stone-800">
-            Tiêu đề
+          <div className={task ? 'mt-3' : 'mt-4'}>
+            <label htmlFor="task-title" className="block text-[13px] font-semibold text-ink">
+              Tiêu đề
+            </label>
             <input
+              id="task-title"
+              data-autofocus
               value={title}
               onChange={(event) => setTitle(event.target.value)}
               maxLength={200}
               required
               disabled={pending}
-              className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+              placeholder="Ví dụ: Chốt scope bản phát hành"
+              aria-describedby="task-title-hint"
+              aria-invalid={title.trim().length === 0 ? true : undefined}
+              className="field mt-1.5"
             />
-          </label>
+            <p id="task-title-hint" className="mt-1.5 text-[11.5px] text-ink-3">
+              {title.trim().length === 0
+                ? 'Nhập tiêu đề ngắn gọn để bật nút lưu.'
+                : 'Đặt tên bắt đầu bằng động từ để cả nhóm hiểu ngay việc cần làm.'}
+            </p>
+          </div>
 
-          <label className="block text-sm font-medium text-stone-800">
-            Mô tả
+          <div className="mt-4">
+            <label htmlFor="task-description" className="block text-[13px] font-semibold text-ink">
+              Mô tả
+            </label>
             <textarea
+              id="task-description"
               value={description}
               onChange={(event) => setDescription(event.target.value)}
               maxLength={5000}
               rows={3}
               disabled={pending}
-              className="mt-1 w-full resize-y rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+              placeholder="Bối cảnh, bước tiếp theo hoặc tiêu chí hoàn thành (không bắt buộc)."
+              className="field mt-1.5 resize-y"
             />
-          </label>
+          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-medium text-stone-800">
-              Người gán
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="task-assignee" className="block text-[13px] font-semibold text-ink">
+                Người phụ trách
+              </label>
               <select
+                id="task-assignee"
                 value={assigneeId}
                 onChange={(event) => setAssigneeId(event.target.value)}
                 disabled={pending}
-                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+                className="field mt-1.5"
               >
-                <option value="">Chưa gán</option>
+                <option value="">Chưa giao</option>
                 {members.map((member) => (
                   <option key={member.userId} value={member.userId}>
                     {member.name}
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
 
-            <label className="block text-sm font-medium text-stone-800">
-              Ưu tiên
+            <div>
+              <label htmlFor="task-priority" className="block text-[13px] font-semibold text-ink">
+                Ưu tiên
+              </label>
               <select
+                id="task-priority"
                 value={priority}
                 onChange={(event) => setPriority(event.target.value as TaskPriority)}
                 disabled={pending}
-                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+                className="field mt-1.5"
               >
                 {priorityOptions.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -214,58 +232,59 @@ export function TaskEditorDialog({
                   </option>
                 ))}
               </select>
-            </label>
+            </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <label className="block text-sm font-medium text-stone-800">
-              Labels
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="task-labels" className="block text-[13px] font-semibold text-ink">
+                Nhãn
+              </label>
               <input
+                id="task-labels"
                 value={labelsText}
                 onChange={(event) => setLabelsText(event.target.value)}
                 placeholder="bug, ux"
                 disabled={pending}
-                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+                aria-describedby="task-labels-hint"
+                className="field mt-1.5"
               />
-            </label>
+              <p id="task-labels-hint" className="mt-1.5 text-[11.5px] text-ink-3">
+                Cách nhau bằng dấu phẩy, tối đa 10 nhãn.
+              </p>
+            </div>
 
-            <label className="block text-sm font-medium text-stone-800">
-              Due date
+            <div>
+              <label htmlFor="task-due" className="block text-[13px] font-semibold text-ink">
+                Hạn hoàn thành
+              </label>
               <input
+                id="task-due"
                 type="date"
                 value={dueDate}
                 onChange={(event) => setDueDate(event.target.value)}
                 disabled={pending}
-                className="mt-1 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+                className="field mt-1.5"
               />
-            </label>
+              <p className="mt-1.5 text-[11.5px] text-ink-3">Để trống nếu chưa cần hạn.</p>
+            </div>
           </div>
 
-          {error ? (
-            <p role="alert" className="rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={pending}
-              className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 disabled:opacity-40"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={pending || title.trim().length === 0}
-              className="rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {pending ? 'Đang lưu...' : task ? 'Lưu thay đổi' : 'Tạo task'}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+          {error ? <FormError>{error}</FormError> : null}
+        </div>
+        <DialogFooter>
+          <button type="button" onClick={onClose} disabled={pending} className="btn btn-secondary">
+            Hủy
+          </button>
+          <button
+            type="submit"
+            disabled={pending || title.trim().length === 0}
+            className="btn btn-primary"
+          >
+            {pending ? 'Đang lưu…' : task ? 'Lưu thay đổi' : 'Tạo thẻ'}
+          </button>
+        </DialogFooter>
+      </form>
+    </Modal>
   );
 }

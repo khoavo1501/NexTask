@@ -4,7 +4,7 @@ import type { RealtimeEvent } from '@nextask/contracts';
 import { presenceCursorSchema, SOCKET_EVENTS } from '@nextask/contracts';
 import type { Connection } from 'mongoose';
 import { Server, type Socket } from 'socket.io';
-import { parseCorsOrigins } from '../lib/cors-origins.js';
+import { createCorsOriginMatcher, parseCorsOrigins } from '../lib/cors-origins.js';
 import type { Logger } from '../lib/logger.js';
 import { findByMember } from '../modules/boards/board.service.js';
 import { createBoardWatcher, type BoardWatcher } from './board-watcher.js';
@@ -20,6 +20,7 @@ export interface RealtimeDependencies {
   connection: Connection;
   jwtSecret: string;
   corsOrigin: string;
+  allowPrivateNetworkOrigins?: boolean;
   logger: Logger;
   graceMs?: number;
 }
@@ -34,7 +35,12 @@ export function createRealtimeServer(
   deps: RealtimeDependencies,
 ): RealtimeServer {
   const io = new Server(httpServer, {
-    cors: { origin: parseCorsOrigins(deps.corsOrigin), credentials: true },
+    cors: {
+      origin: createCorsOriginMatcher(parseCorsOrigins(deps.corsOrigin), {
+        allowPrivateNetwork: deps.allowPrivateNetworkOrigins === true,
+      }),
+      credentials: true,
+    },
   });
   const watchers = new Map<string, BoardWatcher>();
   const room = (boardId: string) => `board:${boardId}`;

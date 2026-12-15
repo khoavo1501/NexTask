@@ -4,7 +4,7 @@ import express, { type Express, type Request } from 'express';
 import helmet from 'helmet';
 import type { Connection } from 'mongoose';
 import { pinoHttp } from 'pino-http';
-import { parseCorsOrigins } from './lib/cors-origins.js';
+import { createCorsOriginMatcher, parseCorsOrigins } from './lib/cors-origins.js';
 import type { Logger } from './lib/logger.js';
 import { createOriginGuard } from './middleware/origin-guard.js';
 import { createErrorHandler, notFoundHandler } from './middleware/error-handler.js';
@@ -25,6 +25,7 @@ export interface AppDependencies {
   cookieSecure: boolean;
   authRateLimitMax: number;
   trustProxy?: number;
+  allowPrivateNetworkOrigins?: boolean;
 }
 
 export function createApp(deps: AppDependencies): Express {
@@ -36,7 +37,8 @@ export function createApp(deps: AppDependencies): Express {
   app.disable('x-powered-by');
   app.use(helmet());
   const corsOrigins = parseCorsOrigins(deps.corsOrigin);
-  app.use(cors({ origin: corsOrigins, credentials: true }));
+  const originOptions = { allowPrivateNetwork: deps.allowPrivateNetworkOrigins === true };
+  app.use(cors({ origin: createCorsOriginMatcher(corsOrigins, originOptions), credentials: true }));
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
   app.use(requestId);
@@ -46,7 +48,7 @@ export function createApp(deps: AppDependencies): Express {
       genReqId: (request) => (request as unknown as Request).requestId,
     }),
   );
-  app.use(createOriginGuard(corsOrigins));
+  app.use(createOriginGuard(corsOrigins, originOptions));
 
   app.use(
     '/api/v1/health',

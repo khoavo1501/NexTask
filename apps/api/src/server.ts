@@ -32,12 +32,14 @@ async function main(): Promise<void> {
     cookieSecure: env.COOKIE_SECURE,
     authRateLimitMax: env.AUTH_RATE_LIMIT_MAX,
     trustProxy: env.TRUST_PROXY,
+    allowPrivateNetworkOrigins: env.NODE_ENV !== 'production',
   });
   const server = createServer(app);
   const realtime = createRealtimeServer(server, {
     connection,
     jwtSecret: env.JWT_SECRET,
     corsOrigin: env.CORS_ORIGIN,
+    allowPrivateNetworkOrigins: env.NODE_ENV !== 'production',
     logger,
   });
 

@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { ApiClientError, getMe, logout } from '../lib/api';
+import { initials } from '../lib/display';
+import { IconLogOut } from './icons';
 
 interface AuthHeaderProps {
   compact?: boolean;
@@ -44,28 +46,53 @@ export function AuthHeader({ compact = false }: AuthHeaderProps) {
   }
 
   if (!user) {
-    return <span className="text-xs text-stone-400">Đang tải tài khoản...</span>;
+    return <span className="text-[12px] text-ink-3">Đang tải tài khoản…</span>;
+  }
+
+  if (compact) {
+    return (
+      <div className="flex items-center gap-1.5">
+        <span
+          title={user.name}
+          className="hidden size-7 place-items-center rounded-full border border-line bg-surface-2 text-[11px] font-semibold text-ink-2 sm:grid"
+        >
+          {initials(user.name)}
+        </span>
+        <button
+          type="button"
+          onClick={() => void handleLogout()}
+          disabled={pending}
+          className="btn btn-ghost btn-sm"
+          title={`Đăng xuất khỏi ${user.name}`}
+        >
+          <IconLogOut className="size-3.5" />
+          <span className="hidden md:inline">{pending ? 'Đang thoát…' : 'Đăng xuất'}</span>
+          <span className="sr-only md:hidden">{pending ? 'Đang thoát…' : 'Đăng xuất'}</span>
+        </button>
+      </div>
+    );
   }
 
   return (
-    <div className={`flex items-center ${compact ? 'gap-2' : 'gap-3'}`}>
-      <span className={`${compact ? 'text-xs' : 'text-sm'} text-stone-600`}>{user.name}</span>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1 pr-3">
+        <span className="grid size-7 place-items-center rounded-full bg-ink text-[11px] font-semibold text-board">
+          {initials(user.name)}
+        </span>
+        <span className="max-w-[10rem] truncate text-[13px] font-medium text-ink">{user.name}</span>
+      </span>
+      <Link href="/health" className="btn btn-ghost btn-sm">
+        Trạng thái hệ thống
+      </Link>
       <button
         type="button"
         onClick={() => void handleLogout()}
         disabled={pending}
-        className="rounded-lg border border-stone-300 px-2.5 py-1 text-xs text-stone-600 transition hover:border-stone-500 disabled:opacity-40"
+        className="btn btn-secondary btn-sm"
       >
-        {pending ? 'Đang thoát...' : 'Đăng xuất'}
+        <IconLogOut className="size-3.5" />
+        {pending ? 'Đang thoát…' : 'Đăng xuất'}
       </button>
-      {!compact ? (
-        <Link
-          href="/health"
-          className="rounded-full border border-stone-300 bg-white px-3 py-1.5 text-sm text-stone-600 transition hover:border-stone-500"
-        >
-          Trạng thái hệ thống
-        </Link>
-      ) : null}
     </div>
   );
 }

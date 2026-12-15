@@ -1,7 +1,9 @@
 'use client';
 
 import type { BoardDto } from '@nextask/contracts';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { IconArrowDown, IconArrowUp, IconPlus, IconX } from '../../components/icons';
+import { DialogFooter, DialogHeader, FormError, Modal } from '../../components/ui/modal';
 import { ApiClientError, isColumnNotEmpty, isVersionConflict, updateColumns } from '../../lib/api';
 
 interface ColumnManagerDialogProps {
@@ -42,14 +44,6 @@ export function ColumnManagerDialog({
   const [rows, setRows] = useState<ColumnRow[]>(() => rowsFromBoard(board));
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !pending) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, pending]);
 
   function updateRow(key: string, patch: Partial<ColumnRow>) {
     setRows((current) => current.map((row) => (row.key === key ? { ...row, ...patch } : row)));
@@ -95,15 +89,18 @@ export function ColumnManagerDialog({
     }));
 
     if (columns.length === 0) {
-      setError('Board phải có ít nhất một cột.');
+      setError('Board cần ít nhất một cột. Bấm “Thêm cột” rồi lưu lại.');
       return;
     }
-    if (columns.some((column) => column.name.length === 0)) {
-      setError('Tên cột không được để trống.');
+    const emptyIndex = columns.findIndex((column) => column.name.length === 0);
+    if (emptyIndex !== -1) {
+      setError(`Cột thứ ${emptyIndex + 1} chưa có tên. Điền tên cột đó rồi lưu lại.`);
       return;
     }
     if (columns.filter((column) => column.isDone).length !== 1) {
-      setError('Phải có đúng một cột Done.');
+      setError(
+        'Cần chọn đúng một cột “Cột hoàn thành”. Bấm nút chọn cạnh cột bạn muốn đánh dấu là hoàn thành.',
+      );
       return;
     }
 
@@ -122,138 +119,132 @@ export function ColumnManagerDialog({
         return;
       }
       if (isColumnNotEmpty(caught)) {
-        setError(caught.message);
+        setError(
+          `${caught.message} Chuyển hết thẻ trong cột đó sang cột khác rồi lưu lại, hoặc giữ cột lại.`,
+        );
         return;
       }
-      setError(caught instanceof ApiClientError ? caught.message : 'Không lưu được danh sách cột.');
+      setError(
+        caught instanceof ApiClientError
+          ? `${caught.message} Kiểm tra lại tên cột rồi thử lại.`
+          : 'Không lưu được danh sách cột. Kiểm tra kết nối rồi thử lại.',
+      );
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/40 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !pending) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="column-manager-title"
-        className="w-full max-w-xl rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">
-              Owner
-            </p>
-            <h2 id="column-manager-title" className="mt-1 text-xl font-semibold text-stone-900">
-              Quản lý cột
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={pending}
-            className="rounded-lg px-2 py-1 text-sm text-stone-500 hover:bg-stone-100 disabled:opacity-40"
-          >
-            Đóng
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="mt-5">
-          <div className="space-y-2">
+    <Modal labelledBy="column-manager-title" onClose={onClose} closeDisabled={pending} size="lg">
+      <DialogHeader
+        id="column-manager-title"
+        title="Quản lý cột"
+        description="Sắp thứ tự bằng nút lên/xuống. Chọn đúng một cột làm “Cột hoàn thành”."
+        onClose={onClose}
+        closeDisabled={pending}
+      />
+      <form onSubmit={handleSubmit}>
+        <div className="px-5 pt-4 sm:px-6">
+          <div className="flex flex-col gap-2">
             {rows.map((row, index) => (
               <div
                 key={row.key}
-                className="flex flex-wrap items-center gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2"
+                className="flex flex-wrap items-center gap-2 rounded-[8px] border border-line bg-surface-2 p-2"
               >
-                <span className="w-5 text-center text-xs text-stone-400">{index + 1}</span>
+                <span
+                  aria-hidden="true"
+                  className="grid size-6 shrink-0 place-items-center rounded-[5px] border border-line bg-surface text-[11px] font-semibold tabular-nums text-ink-3"
+                >
+                  {index + 1}
+                </span>
                 <input
                   value={row.name}
                   onChange={(event) => updateRow(row.key, { name: event.target.value })}
                   maxLength={60}
                   disabled={pending}
                   aria-label={`Tên cột ${index + 1}`}
-                  className="min-w-0 flex-1 rounded-lg border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+                  placeholder="Tên cột"
+                  className="field field-sm min-w-[120px] flex-1"
                 />
-                <label className="flex items-center gap-1 text-xs text-stone-600">
+                <label
+                  className={`flex shrink-0 cursor-pointer items-center gap-1.5 text-[12px] font-medium ${
+                    row.isDone ? 'text-go' : 'text-ink-2'
+                  }`}
+                >
                   <input
                     type="radio"
                     name="done-column"
                     checked={row.isDone}
                     onChange={() => setDone(row.key)}
                     disabled={pending}
-                    className="size-3.5 text-amber-600 focus:ring-amber-500"
+                    className="size-3.5 accent-ink"
                   />
-                  Done
+                  Cột hoàn thành
                 </label>
-                <button
-                  type="button"
-                  onClick={() => moveRow(index, -1)}
-                  disabled={pending || index === 0}
-                  aria-label="Đưa cột lên"
-                  className="rounded-lg border border-stone-300 px-2 py-1 text-xs text-stone-600 disabled:opacity-30"
-                >
-                  ↑
-                </button>
-                <button
-                  type="button"
-                  onClick={() => moveRow(index, 1)}
-                  disabled={pending || index === rows.length - 1}
-                  aria-label="Đưa cột xuống"
-                  className="rounded-lg border border-stone-300 px-2 py-1 text-xs text-stone-600 disabled:opacity-30"
-                >
-                  ↓
-                </button>
-                <button
-                  type="button"
-                  onClick={() => removeRow(row.key)}
-                  disabled={pending}
-                  className="rounded-lg border border-rose-200 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50 disabled:opacity-30"
-                >
-                  Xóa
-                </button>
+                <div className="flex shrink-0 items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => moveRow(index, -1)}
+                    disabled={pending || index === 0}
+                    aria-label="Đưa cột lên"
+                    title="Đưa cột lên"
+                    className="btn-icon border border-line bg-surface disabled:opacity-30"
+                  >
+                    <IconArrowUp className="size-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => moveRow(index, 1)}
+                    disabled={pending || index === rows.length - 1}
+                    aria-label="Đưa cột xuống"
+                    title="Đưa cột xuống"
+                    className="btn-icon border border-line bg-surface disabled:opacity-30"
+                  >
+                    <IconArrowDown className="size-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeRow(row.key)}
+                    disabled={pending}
+                    aria-label={`Xóa cột ${index + 1}`}
+                    title="Xóa cột"
+                    className="btn-icon border border-halt/25 text-halt hover:bg-halt/10 disabled:opacity-30"
+                  >
+                    <IconX className="size-3.5" />
+                  </button>
+                </div>
               </div>
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={addRow}
-            disabled={pending || rows.length >= 12}
-            className="mt-3 rounded-xl border border-stone-300 px-3 py-2 text-sm font-medium text-stone-700 hover:border-stone-500 disabled:opacity-40"
-          >
-            + Thêm cột
-          </button>
-
-          {error ? (
-            <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="mt-6 flex justify-end gap-2">
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <button
               type="button"
-              onClick={onClose}
-              disabled={pending}
-              className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 disabled:opacity-40"
+              onClick={addRow}
+              disabled={pending || rows.length >= 12}
+              className="btn btn-secondary btn-sm"
             >
-              Hủy
+              <IconPlus className="size-3.5" />
+              Thêm cột
             </button>
-            <button
-              type="submit"
-              disabled={pending}
-              className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-50"
-            >
-              {pending ? 'Đang lưu...' : 'Lưu cột'}
-            </button>
+            <p className="text-[11.5px] text-ink-3">
+              {rows.length >= 12
+                ? 'Đã đủ tối đa 12 cột. Xóa bớt cột nếu muốn thêm cột mới.'
+                : 'Thẻ ở “Cột hoàn thành” được tính là đã xong. Tối đa 12 cột.'}
+            </p>
           </div>
-        </form>
-      </section>
-    </div>
+
+          {error ? <FormError>{error}</FormError> : null}
+        </div>
+        <DialogFooter>
+          <button type="button" onClick={onClose} disabled={pending} className="btn btn-secondary">
+            Hủy
+          </button>
+          <button type="submit" disabled={pending} className="btn btn-primary">
+            {pending ? 'Đang lưu…' : 'Lưu cột'}
+          </button>
+        </DialogFooter>
+      </form>
+    </Modal>
   );
 }

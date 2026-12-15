@@ -5,9 +5,7 @@ import { parseCorsOrigins } from '../lib/cors-origins.js';
 const unsafeMethods = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
 export function createOriginGuard(allowedOrigins: string | string[]): RequestHandler {
-  const origins = Array.isArray(allowedOrigins)
-    ? allowedOrigins
-    : parseCorsOrigins(allowedOrigins);
+  const origins = Array.isArray(allowedOrigins) ? allowedOrigins : parseCorsOrigins(allowedOrigins);
 
   return (request, _response, next) => {
     if (!unsafeMethods.has(request.method)) {

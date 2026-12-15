@@ -90,7 +90,6 @@ NexTask/
   docker/
     mongo/init-replica.js
   docs/
-  scripts/
   docker-compose.yml
   package.json
   tsconfig.base.json

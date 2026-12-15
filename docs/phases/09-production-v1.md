@@ -172,15 +172,9 @@ Gate local/staging vẫn giữ:
 
 ## 9. Backup, restore, vận hành
 
-- `scripts/prod-backup.sh`:
-  - đọc `.env.production`;
-  - `mongodump --uri` với app/root user, archive gzip;
-  - `gzip -t`;
-  - retention 14 ngày;
-  - in tên/kích thước file.
-- Cron/systemd timer mẫu chạy hằng ngày; không đặt cron tự động trên máy dev.
-- `scripts/prod-restore-drill.sh` restore archive vào DB tạm có auth, so counts,
-  drop DB tạm; không restore đè production.
+- Backup/restore production dùng `mongodump`/`mongorestore` thủ công; script backup và
+  restore drill đã bị gỡ ở hotfix `remove-scripts`.
+- Không đặt cron tự động trên máy dev.
 - Runbook `docs/production-runbook.md`:
   - DNS/TLS, deploy, migration, rollback image;
   - rotate JWT/Mongo password;

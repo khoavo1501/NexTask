@@ -1,5 +1,8 @@
 # Giai đoạn 7 - Profiler, Backup/Restore, Seed và hoàn thiện
 
+> Ghi chú lịch sử: các script profiler/backup/restore mô tả trong phase này đã bị gỡ ở
+> hotfix `remove-scripts`. Phần còn hiệu lực là seed demo và npm script `db:seed`.
+
 - Trạng thái: Hoàn thành; merge `release/v0.7` tại `1962ebf`; phát hành `0.7.0`
   trên `main` tại `f1fd124`; tag annotated `v0.7` sau docs release merge.
 - Ngày lập: 2026-11-17

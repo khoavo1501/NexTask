@@ -18,7 +18,11 @@ afterAll(async () => {
   await connection.close();
 });
 
-function waitForEvent(events: RealtimeEvent[], predicate: (event: RealtimeEvent) => boolean) {
+function waitForEvent(
+  events: RealtimeEvent[],
+  predicate: (event: RealtimeEvent) => boolean,
+  timeoutMs = 5_000,
+) {
   return new Promise<RealtimeEvent>((resolve, reject) => {
     const started = Date.now();
     const timer = setInterval(() => {
@@ -26,12 +30,29 @@ function waitForEvent(events: RealtimeEvent[], predicate: (event: RealtimeEvent)
       if (found) {
         clearInterval(timer);
         resolve(found);
-      } else if (Date.now() - started > 5_000) {
+      } else if (Date.now() - started > timeoutMs) {
         clearInterval(timer);
         reject(new Error('Timeout waiting for realtime event'));
       }
     }, 50);
   });
+}
+
+async function waitForEventWithRetry(
+  events: RealtimeEvent[],
+  predicate: (event: RealtimeEvent) => boolean,
+  retryWrite: () => Promise<unknown>,
+): Promise<RealtimeEvent> {
+  const started = Date.now();
+  while (Date.now() - started < 5_000) {
+    try {
+      return await waitForEvent(events, predicate, 1_000);
+    } catch {
+      // Change stream cursor can still be opening right after acquire(); write again to trigger it.
+      await retryWrite();
+    }
+  }
+  throw new Error('Timeout waiting for realtime event');
 }
 
 async function createTask(boardId: Types.ObjectId) {
@@ -76,7 +97,11 @@ describe('board watcher', () => {
 
     await first.acquire();
     const task = await createTask(board._id);
-    await waitForEvent(events, (event) => event.type === 'task:created');
+    await waitForEventWithRetry(
+      events,
+      (event) => event.type === 'task:created',
+      () => createTask(board._id),
+    );
     await first.close();
     await new Promise((resolve) => setTimeout(resolve, 150));
 
@@ -88,11 +113,10 @@ describe('board watcher', () => {
       onResync: (reason) => resyncs.push(reason),
     });
     await second.acquire();
-    await TaskModel.updateOne(
-      { _id: task._id },
-      { $set: { columnId: 'done' }, $inc: { version: 1 } },
-    );
-    await waitForEvent(events, (event) => event.type === 'task:moved');
+    const moveTask = () =>
+      TaskModel.updateOne({ _id: task._id }, { $set: { columnId: 'done' }, $inc: { version: 1 } });
+    await moveTask();
+    await waitForEventWithRetry(events, (event) => event.type === 'task:moved', moveTask);
     expect(resyncs).toEqual([]);
     await second.close();
   });

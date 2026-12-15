@@ -7,6 +7,7 @@ import { phase5aMigration } from './migrations/005-phase-5a.js';
 import { phase6Migration } from './migrations/006-phase-6.js';
 import { phase8bMigration } from './migrations/007-phase-8b.js';
 import { phase8cMigration } from './migrations/008-phase-8c.js';
+import { phase9SeedLocalOwnerMigration } from './migrations/009-seed-local-owner.js';
 
 export interface MigrationEnv {
   SEED_OWNER_EMAIL?: string;
@@ -32,7 +33,8 @@ export const MIGRATION_005_NAME = '005-phase-5a';
 export const MIGRATION_006_NAME = '006-phase-6';
 export const MIGRATION_007_NAME = '007-phase-8b';
 export const MIGRATION_008_NAME = '008-phase-8c';
-export const LATEST_MIGRATION_NAME = MIGRATION_008_NAME;
+export const MIGRATION_009_NAME = '009-seed-local-owner';
+export const LATEST_MIGRATION_NAME = MIGRATION_009_NAME;
 
 interface SchemaMigrationDocument {
   _id: string;
@@ -48,6 +50,7 @@ const migrations: Migration[] = [
   phase6Migration,
   phase8bMigration,
   phase8cMigration,
+  phase9SeedLocalOwnerMigration,
 ];
 
 export async function runMigrations(options: MigrationOptions): Promise<string[]> {

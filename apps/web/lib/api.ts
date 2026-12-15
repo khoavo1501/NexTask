@@ -54,11 +54,7 @@ import {
   type VoteResultsDto,
 } from '@nextask/contracts';
 import type { z } from 'zod';
-
-const browserApiBase = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1').replace(
-  /\/$/,
-  '',
-);
+import { API_BASE_URL } from './api-origin';
 
 export class ApiClientError extends Error {
   constructor(
@@ -90,7 +86,7 @@ async function request<T>(path: string, schema: z.ZodType<T>, init?: RequestInit
     headers.set('content-type', 'application/json');
   }
 
-  const response = await fetch(`${browserApiBase}${path}`, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers,
     credentials: 'include',
@@ -153,7 +149,7 @@ export async function login(input: LoginRequest): Promise<UserDto> {
 }
 
 export async function logout(): Promise<void> {
-  const response = await fetch(`${browserApiBase}/auth/logout`, {
+  const response = await fetch(`${API_BASE_URL}/auth/logout`, {
     method: 'POST',
     credentials: 'include',
     cache: 'no-store',

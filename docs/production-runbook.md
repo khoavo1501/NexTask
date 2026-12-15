@@ -32,13 +32,11 @@ Không commit `.env.production`. Không đưa license/secret vào chat hoặc is
 
 ```bash
 docker compose --env-file .env.production -f docker-compose.prod.yml build
-bash scripts/prod-mongo-bootstrap.sh
 docker compose --env-file .env.production -f docker-compose.prod.yml up -d
 ```
 
-`prod-mongo-bootstrap.sh` chạy Mongo tạm không auth trên cùng volume, initiate
-replica set, tạo root/app user, rồi dừng service tạm. Marker `secrets/mongo-initialized`
-ngăn bootstrap lại.
+Mongo auth/keyfile/replica set phải được chuẩn bị thủ công trước khi up production;
+không dùng script bootstrap.
 
 Kiểm tra:
 
@@ -63,20 +61,10 @@ Nếu bất kỳ mục fail: không tag `v1.0`, xem log và rollback.
 
 ## 5. Backup
 
-Chạy thủ công:
+Chạy `mongodump`/`mongorestore` thủ công qua `docker compose exec`. Không có script backup
+hoặc restore drill trong repo.
 
-```bash
-bash scripts/prod-backup.sh
-bash scripts/prod-restore-drill.sh
-```
-
-Cron mẫu trên host:
-
-```cron
-0 3 * * * cd /opt/nextask && ./scripts/prod-backup.sh >> /var/log/nextask-backup.log 2>&1
-```
-
-Retention mặc định 14 ngày trong `backups/prod`. Backup keyfile volume:
+Backup keyfile volume:
 
 ```bash
 mkdir -p backups/prod

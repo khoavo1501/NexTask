@@ -159,19 +159,6 @@ transaction và không tăng `item.version`.
 - `GET /reports/stalled-ideas` trả ý tưởng nhiều vote chưa promote và task bị kẹt; UI ở tab
   `Báo cáo`.
 
-## Vận hành profiler và backup
-
-```bash
-npm run db:profiler:on       # level 1, slowms 100
-npm run db:profiler:report   # top slow query >= 100ms
-npm run db:profiler:off
-npm run db:backup -- phase7
-npm run db:restore-drill -- backups/<file>.gz
-```
-
-Restore drill chỉ vào `nextask_restore_drill`, so counts rồi drop; không ghi đè app DB.
-Profiler phải tắt sau khi đo; không dùng level 2 trên dữ liệu thật.
-
 ## Phát triển local
 
 Khởi động MongoDB replica set và migration:

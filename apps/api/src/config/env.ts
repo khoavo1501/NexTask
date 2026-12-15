@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseCorsOrigins } from '../lib/cors-origins.js';
 
 const mongoUriSchema = z
   .string()
@@ -16,7 +17,7 @@ const envSchema = z
     PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
     MONGODB_URI: mongoUriSchema,
     MONGODB_REPLICA_SET: z.string().min(1).default('rs0'),
-    CORS_ORIGIN: z.string().url().default('http://localhost:3000'),
+    CORS_ORIGIN: z.string().min(1).default('http://localhost:3000'),
     LOG_LEVEL: z
       .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
       .default('info'),
@@ -48,7 +49,7 @@ const envSchema = z
         message: 'Không dùng JWT_SECRET dev trên production',
       });
     }
-    if (!env.CORS_ORIGIN.startsWith('https://')) {
+    if (!parseCorsOrigins(env.CORS_ORIGIN).every((origin) => origin.startsWith('https://'))) {
       ctx.addIssue({
         code: 'custom',
         path: ['CORS_ORIGIN'],

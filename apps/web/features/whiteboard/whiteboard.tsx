@@ -2,6 +2,7 @@
 
 import type { BoardDto, ItemDto, PresenceParticipant, TaskDto } from '@nextask/contracts';
 import dynamic from 'next/dynamic';
+import type { PromoteOrigin } from '../workspace/promote-flight';
 
 export interface WhiteboardProps {
   board: BoardDto;
@@ -11,7 +12,7 @@ export interface WhiteboardProps {
   presence?: PresenceParticipant[];
   onCursorMove?: (point: { x: number; y: number }) => void;
   onItemsChange: (items: ItemDto[]) => void;
-  onPromoteRequest: (item: ItemDto) => void;
+  onPromoteRequest: (item: ItemDto, origin?: PromoteOrigin) => void;
   onPromoteBatchRequest: (items: ItemDto[]) => void;
   currentUserId: string;
   voteUsage: { used: number; limit: number };
@@ -24,8 +25,8 @@ const WhiteboardCanvas = dynamic<WhiteboardProps>(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-full items-center justify-center bg-stone-50 text-sm text-stone-500">
-        Đang tải whiteboard...
+      <div className="grid h-full place-items-center bg-[#f5f7f3] text-[13px] text-[#5f6e77]">
+        Đang chuẩn bị bảng trắng…
       </div>
     ),
   },

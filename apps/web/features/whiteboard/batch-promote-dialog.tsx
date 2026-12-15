@@ -1,7 +1,8 @@
 'use client';
 
 import type { BoardDto, ItemDto } from '@nextask/contracts';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { DialogFooter, DialogHeader, FormError, Modal } from '../../components/ui/modal';
 import { ApiClientError } from '../../lib/api';
 
 interface BatchPromoteDialogProps {
@@ -17,19 +18,13 @@ export function BatchPromoteDialog({
   onClose,
   onConfirm,
 }: BatchPromoteDialogProps) {
-  const defaultColumn = columns.find((column) => column.id === 'todo')?.id ?? columns[0]?.id ?? '';
+  const sortedColumns = [...columns].sort((a, b) => a.order - b.order);
+  const defaultColumn =
+    sortedColumns.find((column) => column.id === 'todo')?.id ?? sortedColumns[0]?.id ?? '';
   const [columnId, setColumnId] = useState(defaultColumn);
   const [assignToMe, setAssignToMe] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !pending) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, pending]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,98 +34,93 @@ export function BatchPromoteDialog({
     try {
       await onConfirm({ columnId, assignToMe });
     } catch (caught) {
-      setError(caught instanceof ApiClientError ? caught.message : 'Không promote được batch.');
+      if (caught instanceof ApiClientError) {
+        setError(
+          caught.code === 'VALIDATION_ERROR'
+            ? 'Chưa chọn được cột đích hợp lệ. Chọn lại cột rồi thử lại.'
+            : `${caught.message} Bỏ chọn bớt ghi chú rồi thử lại nếu lỗi còn lặp lại.`,
+        );
+      } else {
+        setError('Không chuyển được các ghi chú thành task. Kiểm tra kết nối rồi thử lại.');
+      }
     } finally {
       setPending(false);
     }
   }
 
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/40 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !pending) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="batch-promote-title"
-        className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">
-              Promote batch
-            </p>
-            <h2 id="batch-promote-title" className="mt-1 text-xl font-semibold text-stone-900">
-              {items.length} ghi chú thành task
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={pending}
-            className="rounded-lg px-2 py-1 text-sm text-stone-500 hover:bg-stone-100 disabled:opacity-40"
-          >
-            Đóng
-          </button>
-        </div>
+  const preview = items.slice(0, 3);
+  const remaining = items.length - preview.length;
 
-        <form onSubmit={handleSubmit} className="mt-5">
-          <label htmlFor="batch-column" className="text-sm font-medium text-stone-800">
-            Cột đích
+  return (
+    <Modal labelledBy="batch-promote-title" onClose={onClose} closeDisabled={pending}>
+      <DialogHeader
+        id="batch-promote-title"
+        title={`Chuyển ${items.length} ghi chú thành task`}
+        description="Mỗi ghi chú thành một thẻ riêng trong cùng một cột."
+        onClose={onClose}
+        closeDisabled={pending}
+      />
+      <form onSubmit={handleSubmit}>
+        <div className="px-5 pt-4 sm:px-6">
+          <ul className="flex flex-col gap-1.5" aria-label="Ghi chú sẽ chuyển">
+            {preview.map((item) => (
+              <li
+                key={item._id}
+                className="note-snippet line-clamp-1 px-2.5 py-1.5 font-hand text-[16px] leading-[1.2]"
+              >
+                {item.content.trim() || 'Ghi chú chưa có nội dung'}
+              </li>
+            ))}
+          </ul>
+          {remaining > 0 ? (
+            <p className="mt-1.5 text-[12px] text-ink-3">và {remaining} ghi chú khác…</p>
+          ) : null}
+
+          <label htmlFor="batch-column" className="mt-4 block text-[13px] font-semibold text-ink">
+            Đưa tất cả vào cột
           </label>
           <select
             id="batch-column"
+            data-autofocus
             value={columnId}
             onChange={(event) => setColumnId(event.target.value)}
             disabled={pending}
-            className="mt-2 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+            className="field mt-1.5"
           >
-            {columns.map((column) => (
+            {sortedColumns.map((column) => (
               <option key={column.id} value={column.id}>
                 {column.name}
               </option>
             ))}
           </select>
 
-          <label className="mt-4 flex items-center gap-2 text-sm text-stone-700">
+          <label className="mt-3.5 flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-line bg-surface-2 px-3 py-2.5 text-[13px] text-ink">
             <input
               type="checkbox"
               checked={assignToMe}
               onChange={(event) => setAssignToMe(event.target.checked)}
               disabled={pending}
-              className="size-4 rounded border-stone-300 text-amber-600 focus:ring-amber-500"
+              className="mt-0.5 size-4 accent-ink"
             />
-            Giao tất cả cho tôi
+            <span>
+              <span className="block font-semibold">Giao tất cả thẻ cho tôi</span>
+              <span className="mt-0.5 block text-[12px] leading-snug text-ink-2">
+                Bạn sẽ là người phụ trách mọi thẻ vừa tạo.
+              </span>
+            </span>
           </label>
 
-          {error ? (
-            <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="mt-6 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={pending}
-              className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 disabled:opacity-40"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={pending || !columnId}
-              className="rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {pending ? 'Đang promote...' : `Promote ${items.length} note`}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+          {error ? <FormError>{error}</FormError> : null}
+        </div>
+        <DialogFooter>
+          <button type="button" onClick={onClose} disabled={pending} className="btn btn-secondary">
+            Hủy
+          </button>
+          <button type="submit" disabled={pending || !columnId} className="btn btn-primary">
+            {pending ? 'Đang chuyển…' : `Chuyển ${items.length} ghi chú thành task`}
+          </button>
+        </DialogFooter>
+      </form>
+    </Modal>
   );
 }

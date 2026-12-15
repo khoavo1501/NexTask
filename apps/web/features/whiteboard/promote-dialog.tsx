@@ -1,7 +1,8 @@
 'use client';
 
 import type { BoardDto, ItemDto } from '@nextask/contracts';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { DialogFooter, DialogHeader, FormError, Modal } from '../../components/ui/modal';
 import { ApiClientError } from '../../lib/api';
 
 interface PromoteDialogProps {
@@ -12,21 +13,13 @@ interface PromoteDialogProps {
 }
 
 export function PromoteDialog({ item, columns, onClose, onConfirm }: PromoteDialogProps) {
-  const defaultColumn = columns.find((column) => column.id === 'todo')?.id ?? columns[0]?.id ?? '';
+  const sortedColumns = [...columns].sort((a, b) => a.order - b.order);
+  const defaultColumn =
+    sortedColumns.find((column) => column.id === 'todo')?.id ?? sortedColumns[0]?.id ?? '';
   const [columnId, setColumnId] = useState(defaultColumn);
   const [assignToMe, setAssignToMe] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !pending) {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, pending]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,107 +29,83 @@ export function PromoteDialog({ item, columns, onClose, onConfirm }: PromoteDial
     try {
       await onConfirm({ columnId, assignToMe });
     } catch (caught) {
-      setError(caught instanceof ApiClientError ? caught.message : 'Không promote được ghi chú.');
+      if (caught instanceof ApiClientError) {
+        setError(
+          caught.code === 'VALIDATION_ERROR'
+            ? 'Chưa chọn được cột đích hợp lệ. Chọn lại cột rồi thử lại.'
+            : `${caught.message} Thử lại sau khi kiểm tra lại cột đích.`,
+        );
+      } else {
+        setError('Không chuyển được ghi chú thành task. Kiểm tra kết nối rồi thử lại.');
+      }
     } finally {
       setPending(false);
     }
   }
 
-  const title = item.content.trim() || 'Ghi chú không tiêu đề';
+  const title = item.content.trim() || 'Ghi chú chưa có nội dung';
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/40 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !pending) {
-          onClose();
-        }
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="promote-title"
-        className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-700">
-              Promote
-            </p>
-            <h2 id="promote-title" className="mt-1 text-xl font-semibold text-stone-900">
-              Biến ghi chú thành task
-            </h2>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={pending}
-            className="rounded-lg px-2 py-1 text-sm text-stone-500 hover:bg-stone-100 disabled:opacity-40"
-            aria-label="Đóng"
-          >
-            Đóng
-          </button>
-        </div>
+    <Modal labelledBy="promote-title" onClose={onClose} closeDisabled={pending}>
+      <DialogHeader
+        id="promote-title"
+        title="Chuyển ghi chú thành task"
+        description="Thẻ mới sẽ nằm trên Kanban còn ghi chú gốc vẫn ở lại bảng trắng."
+        onClose={onClose}
+        closeDisabled={pending}
+      />
+      <form onSubmit={handleSubmit}>
+        <div className="px-5 pt-4 sm:px-6">
+          <p className="text-[11.5px] font-semibold text-ink-3">Ghi chú nguồn</p>
+          <blockquote className="note-snippet mt-1.5 line-clamp-3 px-3 py-2.5 font-hand text-[18px] leading-[1.25]">
+            {title}
+          </blockquote>
 
-        <blockquote className="mt-4 line-clamp-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-stone-700">
-          {title}
-        </blockquote>
-
-        <form onSubmit={handleSubmit} className="mt-5">
-          <label htmlFor="promote-column" className="text-sm font-medium text-stone-800">
-            Cột đích
+          <label htmlFor="promote-column" className="mt-4 block text-[13px] font-semibold text-ink">
+            Đưa vào cột
           </label>
           <select
             id="promote-column"
+            data-autofocus
             value={columnId}
             onChange={(event) => setColumnId(event.target.value)}
             disabled={pending}
-            className="mt-2 w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+            className="field mt-1.5"
           >
-            {columns.map((column) => (
+            {sortedColumns.map((column) => (
               <option key={column.id} value={column.id}>
                 {column.name}
               </option>
             ))}
           </select>
 
-          <label className="mt-4 flex items-center gap-2 text-sm text-stone-700">
+          <label className="mt-3.5 flex cursor-pointer items-start gap-2.5 rounded-[8px] border border-line bg-surface-2 px-3 py-2.5 text-[13px] text-ink">
             <input
               type="checkbox"
               checked={assignToMe}
               onChange={(event) => setAssignToMe(event.target.checked)}
               disabled={pending}
-              className="size-4 rounded border-stone-300 text-amber-600 focus:ring-amber-500"
+              className="mt-0.5 size-4 accent-ink"
             />
-            Giao cho Demo User
+            <span>
+              <span className="block font-semibold">Giao thẻ này cho tôi</span>
+              <span className="mt-0.5 block text-[12px] leading-snug text-ink-2">
+                Bạn sẽ là người phụ trách thẻ vừa tạo.
+              </span>
+            </span>
           </label>
 
-          {error ? (
-            <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
-              {error}
-            </p>
-          ) : null}
-
-          <div className="mt-6 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={pending}
-              className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 disabled:opacity-40"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={pending || !columnId}
-              className="rounded-xl bg-amber-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {pending ? 'Đang promote...' : 'Promote thành task'}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+          {error ? <FormError>{error}</FormError> : null}
+        </div>
+        <DialogFooter>
+          <button type="button" onClick={onClose} disabled={pending} className="btn btn-secondary">
+            Hủy
+          </button>
+          <button type="submit" disabled={pending || !columnId} className="btn btn-primary">
+            {pending ? 'Đang chuyển…' : 'Chuyển thành task'}
+          </button>
+        </DialogFooter>
+      </form>
+    </Modal>
   );
 }

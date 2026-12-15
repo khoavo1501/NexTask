@@ -1,7 +1,8 @@
 'use client';
 
 import type { BoardDto } from '@nextask/contracts';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { DialogFooter, DialogHeader, FormError, Modal } from '../../components/ui/modal';
 import { ApiClientError, isVersionConflict, renameBoard } from '../../lib/api';
 
 interface RenameBoardDialogProps {
@@ -21,14 +22,6 @@ export function RenameBoardDialog({
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === 'Escape' && !pending) onClose();
-    }
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, pending]);
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setPending(true);
@@ -42,64 +35,60 @@ export function RenameBoardDialog({
         onConflict();
         return;
       }
-      setError(caught instanceof ApiClientError ? caught.message : 'Không đổi tên được board.');
+      if (caught instanceof ApiClientError) {
+        setError(
+          caught.code === 'VALIDATION_ERROR'
+            ? 'Tên board cần từ 1 đến 80 ký tự. Rút gọn hoặc điền thêm rồi lưu lại.'
+            : `${caught.message} Thử lại sau khi kiểm tra tên mới.`,
+        );
+      } else {
+        setError('Không đổi tên được board. Kiểm tra kết nối rồi thử lại.');
+      }
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/40 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !pending) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="rename-board-title"
-        className="w-full max-w-md rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl"
-      >
-        <h2 id="rename-board-title" className="text-xl font-semibold text-stone-900">
-          Đổi tên board
-        </h2>
-        <form onSubmit={handleSubmit} className="mt-5">
-          <label htmlFor="rename-board" className="text-sm font-medium text-stone-800">
+    <Modal labelledBy="rename-board-title" onClose={onClose} closeDisabled={pending}>
+      <DialogHeader
+        id="rename-board-title"
+        title="Đổi tên board"
+        description="Tên mới hiện ở đầu board và trong danh sách board của bạn."
+        onClose={onClose}
+        closeDisabled={pending}
+      />
+      <form onSubmit={handleSubmit}>
+        <div className="px-5 pt-4 sm:px-6">
+          <label htmlFor="rename-board" className="block text-[13px] font-semibold text-ink">
             Tên mới
           </label>
           <input
             id="rename-board"
+            data-autofocus
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={80}
             required
-            className="mt-2 w-full rounded-xl border border-stone-300 bg-stone-50 px-3 py-2 text-stone-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-200"
+            disabled={pending}
+            className="field mt-1.5"
           />
-          {error ? (
-            <p role="alert" className="mt-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-700">
-              {error}
-            </p>
-          ) : null}
-          <div className="mt-5 flex justify-end gap-2">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={pending}
-              className="rounded-xl border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 disabled:opacity-40"
-            >
-              Hủy
-            </button>
-            <button
-              type="submit"
-              disabled={pending || name.trim().length === 0}
-              className="rounded-xl bg-stone-900 px-4 py-2 text-sm font-semibold text-white hover:bg-stone-700 disabled:opacity-50"
-            >
-              {pending ? 'Đang lưu...' : 'Lưu tên mới'}
-            </button>
-          </div>
-        </form>
-      </section>
-    </div>
+          <p className="mt-1.5 text-[11.5px] text-ink-3">Tối đa 80 ký tự.</p>
+          {error ? <FormError>{error}</FormError> : null}
+        </div>
+        <DialogFooter>
+          <button type="button" onClick={onClose} disabled={pending} className="btn btn-secondary">
+            Hủy
+          </button>
+          <button
+            type="submit"
+            disabled={pending || name.trim().length === 0}
+            className="btn btn-primary"
+          >
+            {pending ? 'Đang lưu…' : 'Lưu tên mới'}
+          </button>
+        </DialogFooter>
+      </form>
+    </Modal>
   );
 }

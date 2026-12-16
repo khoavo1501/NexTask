@@ -180,6 +180,16 @@ export function BoardWorkspace({ boardId }: BoardWorkspaceProps) {
     } catch {
       // Trình duyệt chặn localStorage: dùng mặc định.
     }
+
+    // Deep-link từ dashboard: ?view=kanban | whiteboard
+    const requestedView = new URLSearchParams(window.location.search).get('view');
+    if (requestedView === 'kanban') {
+      setMobilePane('kanban');
+      setSidebarTab('kanban');
+    } else if (requestedView === 'whiteboard') {
+      setWhiteboardVisible(true);
+      setMobilePane('whiteboard');
+    }
   }, []);
 
   // Theo dõi kích thước thật của khung và panel để clamp và báo ARIA chính xác.

@@ -207,7 +207,7 @@ export function PromoteDemo() {
                 />
                 <p className="text-[10px] font-semibold text-keep">Trung bình</p>
                 <p className="text-[11px] font-medium leading-tight text-ink">{NOTE_TITLE}</p>
-                <p className="mt-0.5 flex items-center gap-1 text-[9.5px] text-ink-3">
+                <p className="mt-0.5 flex items-center gap-1 text-[9.5px] text-ink-2">
                   <IconNote className="size-2.5" />
                   Từ note
                 </p>

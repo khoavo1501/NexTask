@@ -456,3 +456,82 @@
   --tl-font-sans: var(--font-be-vietnam), ui-sans-serif, system-ui, sans-serif;
   --tl-font-serif: var(--font-bricolage), Georgia, serif;
 }
+
+/* Trang tổng kết khi in / lưu PDF: nền trắng, chữ đen, bỏ nút và điều hướng */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  .recap-root [data-print-hide] {
+    display: none !important;
+  }
+
+  .recap-root {
+    --c-board: #ffffff;
+    --c-surface: #ffffff;
+    --c-surface-2: #ffffff;
+    --c-ink: #111111;
+    --c-ink-2: #333333;
+    --c-ink-3: #555555;
+    --c-line: #bbbbbb;
+    --c-line-strong: #888888;
+    --c-start: #111111;
+    --c-stop: #111111;
+    --c-continue: #111111;
+    --c-high: #111111;
+    --c-note: #999999;
+    --c-note-paper: #ffffff;
+    --c-note-line: #999999;
+    --c-note-ink: #111111;
+    --c-note-ink-soft: #333333;
+    --c-note-soft: #ffffff;
+    --shadow-paper: none;
+    min-height: 0 !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  .recap-root > div {
+    max-width: none !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+  }
+
+  .recap-masthead,
+  .recap-section {
+    border-color: #999999 !important;
+    box-shadow: none !important;
+  }
+
+  .recap-section,
+  .recap-item,
+  .recap-feature {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .recap-feature-note {
+    transform: none !important;
+    box-shadow: none !important;
+  }
+
+  .recap-tape {
+    display: none !important;
+  }
+
+  .note-paper,
+  .note-snippet {
+    box-shadow: none !important;
+  }
+
+  .recap-root a {
+    color: inherit !important;
+    text-decoration: none !important;
+  }
+}

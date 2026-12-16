@@ -2,7 +2,9 @@
 
 import type { ActivityDto, BoardMemberDetailDto, TaskDto } from '@nextask/contracts';
 import { useCallback, useEffect, useState } from 'react';
+import { EmptyState } from '../../components/empty-state';
 import { IconAlert, IconRefresh, IconUndo } from '../../components/icons';
+import { EmptyActivityIllustration } from '../../components/illustrations';
 import { ApiClientError, getActivities } from '../../lib/api';
 import { formatShortDateTime } from '../../lib/display';
 
@@ -98,13 +100,13 @@ export function ActivityPanel({ boardId, members, tasks, refreshKey, onUndo }: A
         ) : null}
 
         {!loading && !error && activities.length === 0 ? (
-          <div className="rounded-[10px] border border-dashed border-line-strong px-4 py-6 text-center">
-            <p className="font-display text-[15px] font-semibold text-ink">Chưa có hoạt động nào</p>
-            <p className="mx-auto mt-1.5 max-w-[38ch] text-[12.5px] leading-relaxed text-ink-2">
-              Khi bạn chuyển ghi chú thành task hoặc đưa thẻ về bảng trắng, thao tác sẽ hiện ở đây
-              để xem lại hoặc hoàn tác.
-            </p>
-          </div>
+          <EmptyState
+            size="sm"
+            illustration={<EmptyActivityIllustration />}
+            illustrationClassName="mx-auto w-full max-w-[176px]"
+            title="Chưa có hoạt động nào"
+            description="Khi bạn chuyển ghi chú thành task hoặc đưa thẻ về bảng trắng, thao tác sẽ hiện ở đây để xem lại hoặc hoàn tác."
+          />
         ) : null}
 
         {!loading && !error && activities.length > 0 ? (

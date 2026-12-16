@@ -34,7 +34,7 @@ export function InviteDialog({ boardId, onClose }: InviteDialogProps) {
 
     try {
       const invitation = await createInvitation(boardId, email.trim() ? email.trim() : undefined);
-      setInviteLink(`${window.location.origin}${invitation.path}`);
+      setInviteLink(`${window.location.origin}/invite/${encodeURIComponent(invitation.token)}`);
     } catch (caught) {
       setError(inviteErrorMessage(caught));
     } finally {

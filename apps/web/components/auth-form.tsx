@@ -109,7 +109,11 @@ export function AuthForm({ mode }: AuthFormProps) {
           className="flex flex-col px-5 pt-5 sm:px-8 sm:pt-7 lg:py-8 lg:pr-10"
         >
           <div className="flex items-center justify-between">
-            <Link href="/login" className="inline-flex rounded-[6px]" aria-label="NexTask">
+            <Link
+              href="/"
+              className="inline-flex rounded-[6px]"
+              aria-label="NexTask — về trang chủ"
+            >
               <BrandMark />
             </Link>
             <div className="lg:hidden">

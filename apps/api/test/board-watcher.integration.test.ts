@@ -55,11 +55,18 @@ async function waitForEventWithRetry(
   throw new Error('Timeout waiting for realtime event');
 }
 
+let taskOrderSeq = 0;
+
+function nextTaskOrder(): string {
+  taskOrderSeq += 1;
+  return `a${String(taskOrderSeq).padStart(4, '0')}`;
+}
+
 async function createTask(boardId: Types.ObjectId) {
   return TaskModel.create({
     boardId,
     columnId: 'todo',
-    order: 'a0',
+    order: nextTaskOrder(),
     title: `Task ${new Date().toISOString()}`,
     description: 'test',
     assigneeId: null,
@@ -113,8 +120,16 @@ describe('board watcher', () => {
       onResync: (reason) => resyncs.push(reason),
     });
     await second.acquire();
-    const moveTask = () =>
-      TaskModel.updateOne({ _id: task._id }, { $set: { columnId: 'done' }, $inc: { version: 1 } });
+    let moveTarget = 'todo';
+    const moveTask = () => {
+      // Đổi cột luân phiên để mỗi lần retry vẫn tạo ra một event task:moved,
+      // kể cả khi lần ghi trước đã kịp đổi cột nhưng change stream chưa mở xong.
+      moveTarget = moveTarget === 'done' ? 'todo' : 'done';
+      return TaskModel.updateOne(
+        { _id: task._id },
+        { $set: { columnId: moveTarget }, $inc: { version: 1 } },
+      );
+    };
     await moveTask();
     await waitForEventWithRetry(events, (event) => event.type === 'task:moved', moveTask);
     expect(resyncs).toEqual([]);

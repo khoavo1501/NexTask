@@ -425,3 +425,19 @@ Không chạy `git config user.name` hoặc `git config user.email`.
   34.17/32.34/32.85 s; Playwright pass; Docker health `1.0.0`.
 - Tag `v1.0` chỉ tạo sau live deploy/smoke trên VPS/domain; hiện chưa tag, chưa push
   main/release sau merge.
+
+## 28. Phát hành v1.1.0
+
+- `release/v1.1` từ `main` tại `ea08374`; nhánh feature `feat/public-experience` merge tại
+  `bba9739`; feature `feat/dashboard-redesign` (`d8b705b`) merge tại `b8ba5cb`; feature
+  `fix/auth-logo-home` (`094d17c`) merge tại `7d5f572`.
+- Phạm vi: public site, onboarding/recap/health, redesign dashboard `/boards`, logo `/login` và
+  `/register` trỏ về `/`, deep-link `?view=kanban|whiteboard`; không sửa `apps/api`/`packages/contracts`.
+- Bump `1.1.0` tại `5b10217` cho `package.json`, workspace packages, `package-lock.json`,
+  `.env.example`, `.env.production.example`, `docker-compose*.yml`, README, footer/about/JSON-LD.
+- Merge `release/v1.1` vào `main` bằng `--no-ff`: `6265d78`
+  (`release: v1.1 public site and dashboard`).
+- Main gate: typecheck/lint/format/build:web pass; full suite 43 file, 194 test ba lần
+  59.57/60.99/62.93 s; Playwright `mvp-smoke`, `dashboard-check.mjs` 99/99 và
+  `auth-logo-check.mjs` pass; Docker health API `1.1.0`, web healthy.
+- Không tạo tag `v1.1.0` nếu người dùng chưa yêu cầu rõ; không push.

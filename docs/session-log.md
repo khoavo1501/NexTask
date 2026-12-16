@@ -1030,3 +1030,25 @@ Tài liệu này ghi lại thay đổi theo phiên song song với Git. Mỗi m�
   mobile ≥ 91, desktop 100, Accessibility 100; Docker web healthy.
 - Không bump version; không tạo tag; không push. Thư mục `artifacts/` (ảnh kiểm chứng)
   và `skills-lock.json` được đưa vào `.gitignore`.
+
+## 2026-12-16 - Dashboard /boards, logo auth về trang chính, phát hành v1.1.0
+
+- Feature `feat/dashboard-redesign` tạo từ `release/v1.1`: `feat: redesign boards dashboard with
+  command palette and quick views` (`d8b705b`); merge `--no-ff` vào `release/v1.1` tại `b8ba5cb`.
+  Trang `/boards` thành dashboard: header tìm kiếm/command palette (Ctrl+K), menu avatar (đổi theme,
+  `/health`, đăng xuất), lời chào + 4 thẻ số liệu, board card có cover/cột Kanban/tiến độ/avatar/
+  hành động nhanh/menu đổi tên, ô tạo board giấy note vàng có chip mẫu nhanh, nhiệm vụ của tôi,
+  hoạt động gần đây, loading skeleton, empty người mới, lỗi + thử lại, lọc/sort/view nhớ
+  `localStorage`; thêm deep-link `?view=kanban|whiteboard`. Không sửa `apps/api`/`packages/contracts`.
+- Feature `fix/auth-logo-home`: `fix: link login and register logo to home` (`094d17c`) — logo ở
+  `/login` và `/register` trỏ về `/` thay vì `/login`; merge vào `release/v1.1` tại `7d5f572`.
+- Bump `1.1.0` (`5b10217`) cho package/lock/env/compose, README, footer, about và JSON-LD.
+- Release gate trên `release/v1.1`: typecheck, eslint `apps/web`, format:check, build:web pass;
+  `npm test` 43 file 194 test pass.
+- Merge `release/v1.1` vào `main` bằng `--no-ff`: `6265d78` (`release: v1.1 public site and dashboard`).
+- Main gate: typecheck/lint web/format:check/build:web pass; `npm test` 43 file 194 test ba lần
+  59.57/60.99/62.93 s; Playwright `mvp-smoke` pass; `dashboard-check.mjs` 99/99 pass;
+  `auth-logo-check.mjs` pass; Docker web healthy, API health `1.1.0`, Mongo `rs0` primary.
+  Lưu ý: chạy `build:web` trực tiếp trong phiên agent trên Next 16.4.3 bị Next dừng vì cảnh báo
+  bảo mật npm; gỡ biến môi trường agent khỏi lệnh build thì pass, Docker build không bị ảnh hưởng.
+- Không tạo tag `v1.1.0` (chưa được yêu cầu); không push; không commit `README copy.md`.

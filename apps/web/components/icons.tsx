@@ -321,3 +321,63 @@ export function IconRecap({ className }: IconProps) {
     </Glyph>
   );
 }
+
+export function IconMore({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <circle cx="4.6" cy="10" r="1.15" fill="currentColor" stroke="none" />
+      <circle cx="10" cy="10" r="1.15" fill="currentColor" stroke="none" />
+      <circle cx="15.4" cy="10" r="1.15" fill="currentColor" stroke="none" />
+    </Glyph>
+  );
+}
+
+export function IconGrid({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <rect x="3.2" y="3.2" width="5.6" height="5.6" rx="1.2" />
+      <rect x="11.2" y="3.2" width="5.6" height="5.6" rx="1.2" />
+      <rect x="3.2" y="11.2" width="5.6" height="5.6" rx="1.2" />
+      <rect x="11.2" y="11.2" width="5.6" height="5.6" rx="1.2" />
+    </Glyph>
+  );
+}
+
+export function IconList({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M7.2 5h9.6M7.2 10h9.6M7.2 15h9.6" />
+      <circle cx="3.8" cy="5" r="1" fill="currentColor" stroke="none" />
+      <circle cx="3.8" cy="10" r="1" fill="currentColor" stroke="none" />
+      <circle cx="3.8" cy="15" r="1" fill="currentColor" stroke="none" />
+    </Glyph>
+  );
+}
+
+export function IconActivity({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M2.8 10h3.1l2-5.2 3.4 10.4 2.1-5.2h3.8" />
+    </Glyph>
+  );
+}
+
+export function IconClock({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <circle cx="10" cy="10" r="6.4" />
+      <path d="M10 6.3V10l2.5 1.5" />
+    </Glyph>
+  );
+}
+
+export function IconVote({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <circle cx="10" cy="10" r="6.5" />
+      <circle cx="7.2" cy="10" r="1" fill="currentColor" stroke="none" />
+      <circle cx="10" cy="10" r="1" fill="currentColor" stroke="none" />
+      <circle cx="12.8" cy="10" r="1" fill="currentColor" stroke="none" />
+    </Glyph>
+  );
+}

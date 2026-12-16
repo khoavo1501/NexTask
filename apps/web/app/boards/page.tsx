@@ -2,13 +2,16 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import { AuthHeader } from '../components/auth-header';
-import { BrandMark } from '../components/brand-mark';
-import { IconArrowRight, IconCheck, IconPlus } from '../components/icons';
-import { ThemeToggle } from '../components/theme-toggle';
-import { formatMediumDateTime } from '../lib/display';
-import { ServerApiError, fetchBoardsServer } from '../lib/server-api';
-import { CreateBoardForm } from './create-board-form';
+import { AuthHeader } from '../../components/auth-header';
+import { BrandMark } from '../../components/brand-mark';
+import { EmptyState } from '../../components/empty-state';
+import { IconArrowRight, IconCheck, IconPlus } from '../../components/icons';
+import { EmptyBoardsIllustration } from '../../components/illustrations';
+import { ThemeToggle } from '../../components/theme-toggle';
+import { OnboardingStart } from '../../features/onboarding/onboarding-start';
+import { formatMediumDateTime } from '../../lib/display';
+import { ServerApiError, fetchBoardsServer } from '../../lib/server-api';
+import { CreateBoardForm } from '../create-board-form';
 
 export const dynamic = 'force-dynamic';
 
@@ -153,23 +156,24 @@ export default async function HomePage() {
                 })}
               </ul>
             ) : boards ? (
-              <div className="mt-3 rounded-[10px] border border-dashed border-line-strong bg-surface/70 px-5 py-7 sm:px-7">
-                <p className="font-display text-[19px] font-semibold leading-snug text-ink">
-                  Chưa có board nào — buổi retro đầu tiên đang chờ bạn.
-                </p>
-                <p className="mt-2 max-w-[52ch] text-[13.5px] leading-relaxed text-ink-2">
-                  Đặt tên buổi retro ở khung giấy vàng bên cạnh. NexTask tạo sẵn bảng trắng, 5 cột
-                  Kanban và chế độ bỏ phiếu để cả nhóm bắt đầu ngay.
-                </p>
-                <a href="#board-name" className="btn btn-primary mt-4">
-                  <IconPlus className="size-4" />
-                  Đặt tên board đầu tiên
-                </a>
-              </div>
+              <EmptyState
+                className="mt-3"
+                illustration={<EmptyBoardsIllustration />}
+                illustrationClassName="mx-auto w-full max-w-[220px]"
+                title="Chưa có board nào — buổi retro đầu tiên đang chờ bạn."
+                description="Đặt tên buổi retro ở khung giấy vàng bên cạnh. NexTask tạo sẵn bảng trắng, 5 cột Kanban và chế độ bỏ phiếu để cả nhóm bắt đầu ngay."
+                action={
+                  <a href="#board-name" className="btn btn-primary">
+                    <IconPlus className="size-4" />
+                    Đặt tên board đầu tiên
+                  </a>
+                }
+              />
             ) : null}
           </section>
         </div>
       </div>
+      <OnboardingStart />
     </main>
   );
 }

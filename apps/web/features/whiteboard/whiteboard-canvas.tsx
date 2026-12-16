@@ -33,6 +33,7 @@ import {
   IconNote,
   IconPlus,
 } from '../../components/icons';
+import { EmptyWhiteboardIllustration } from '../../components/illustrations';
 import { ApiClientError, getItems, isVersionConflict, syncItems } from '../../lib/api';
 import type { PromoteOrigin } from '../workspace/promote-flight';
 import type { WhiteboardProps } from './whiteboard';
@@ -99,6 +100,7 @@ export function WhiteboardCanvas({
   const [saveState, setSaveState] = useState<SaveState>('idle');
   const [error, setError] = useState<string | null>(null);
   const [versionNotice, setVersionNotice] = useState<string | null>(null);
+  const [hasShapes, setHasShapes] = useState(initialItems.length > 0);
   const [, forceViewport] = useReducer((value: number) => value + 1, 0);
 
   useEffect(() => {
@@ -394,6 +396,11 @@ export function WhiteboardCanvas({
       setSelectedShapeIds(noteIds);
       setSelectedShapeId(noteIds.length === 1 ? (noteIds[0] ?? null) : null);
       setCurrentTool(editor.getCurrentToolId());
+      setHasShapes(
+        editor
+          .getCurrentPageShapes()
+          .some((shape) => shape.type === 'note' || shape.type === 'frame'),
+      );
     };
 
     updateSelection();
@@ -583,6 +590,20 @@ export function WhiteboardCanvas({
         licenseKey={process.env.NEXT_PUBLIC_TLDRAW_LICENSE_KEY}
         onMount={handleMount}
       />
+
+      {!hasShapes ? (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-4 pb-20 pt-16">
+          <div className="max-w-[280px] rounded-[12px] border border-dashed border-[#c9d3cc] bg-white/85 px-4 py-4 text-center shadow-[0_10px_24px_-18px_rgba(16,28,36,0.45)] backdrop-blur-[2px]">
+            <EmptyWhiteboardIllustration className="mx-auto h-auto w-[180px] max-w-full" />
+            <p className="mt-2 font-display text-[15px] font-semibold leading-snug text-[#16242d]">
+              Bảng trắng đang trống
+            </p>
+            <p className="mt-1 text-[12px] leading-snug text-[#5f6e77]">
+              Chọn công cụ Ghi chú trên thanh công cụ rồi bấm vào bảng để viết ý tưởng đầu tiên.
+            </p>
+          </div>
+        </div>
+      ) : null}
 
       <div className="pointer-events-none absolute inset-0 z-20 overflow-hidden">
         {promotedBadges.map((badge) => (

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Be_Vietnam_Pro, Bricolage_Grotesque, Patrick_Hand } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { siteDescription, siteUrl } from '../lib/site';
 import './globals.css';
 
 const display = Bricolage_Grotesque({
@@ -11,7 +12,7 @@ const display = Bricolage_Grotesque({
 
 const body = Be_Vietnam_Pro({
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600', '700'],
+  weight: ['400', '600'],
   display: 'swap',
   variable: '--font-be-vietnam',
 });
@@ -20,16 +21,18 @@ const hand = Patrick_Hand({
   subsets: ['latin', 'vietnamese'],
   weight: '400',
   display: 'swap',
+  preload: false,
   variable: '--font-patrick-hand',
 });
 
 export const metadata: Metadata = {
+  metadataBase: siteUrl,
+  applicationName: 'NexTask',
   title: {
     default: 'NexTask — Từ ghi chú đến task',
     template: '%s · NexTask',
   },
-  description:
-    'Bảng trắng, bỏ phiếu bằng chấm và Kanban cho team Agile — trên cùng một board, đồng bộ theo thời gian thực.',
+  description: siteDescription,
 };
 
 export const viewport: Viewport = {

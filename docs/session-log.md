@@ -1011,3 +1011,22 @@ Tài liệu này ghi lại thay đổi theo phiên song song với Git. Mỗi m�
   34.17/32.34/32.85 s; Playwright pass; Docker health `1.0.0`.
 - Chưa tag `v1.0`; tag chờ live deploy/smoke trên VPS/domain.
 - Không push.
+
+## 2026-12-16 - Public site, onboarding, recap và health
+
+- Nhánh phiên bản `release/v1.1` từ `main` tại `ea08374`; feature
+  `feat/public-experience` gồm: `chore: configure site url and ignore local artifacts`
+  (`74684b8`), `feat: add public site with landing, templates, demo, docs and about`
+  (`ec068d4`), `feat: add onboarding, friendly states and board recap to workspace`
+  (`a2f17ae`), `feat: redesign system health page with component status cards`.
+- Trang public `/`, `/templates`, `/templates/[slug]`, `/demo`, `/docs`, `/about`;
+  `/architecture`, `/changelog`, `/roadmap` trả 404 và gỡ khỏi điều hướng, sitemap.
+- Workspace: onboarding 3 bước cho đăng ký mới, empty/error states (404/500/403),
+  trang tổng kết `/boards/[boardId]/recap`; `/health` giữ dữ liệu `/api/v1/health`
+  nhưng trình bày theo thẻ Web/API/MongoDB và thời điểm kiểm tra.
+- Không sửa `apps/api`, `packages/contracts`; không đưa credential seed lên trang public.
+- Gate: typecheck, eslint `apps/web`, format:check pass; `npm test` pass; Playwright
+  `mvp-smoke` pass; kịch bản kiểm tra public/onboarding/templates/recap pass; Lighthouse
+  mobile ≥ 91, desktop 100, Accessibility 100; Docker web healthy.
+- Không bump version; không tạo tag; không push. Thư mục `artifacts/` (ảnh kiểm chứng)
+  và `skills-lock.json` được đưa vào `.gitignore`.

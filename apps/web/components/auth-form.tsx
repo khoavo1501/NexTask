@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
+import { markOnboardingStart } from '../features/onboarding/onboarding-storage';
 import { ApiClientError, login, register } from '../lib/api';
 import { BrandMark } from './brand-mark';
 import { IconAlert } from './icons';
@@ -79,12 +80,14 @@ export function AuthForm({ mode }: AuthFormProps) {
     setPending(true);
 
     try {
+      const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
       if (isRegister) {
         await register({ name: name.trim(), email: email.trim(), password });
+        // Chỉ gắn hướng dẫn bắt đầu khi đăng ký xong vào thẳng danh sách board.
+        if (next === '/') markOnboardingStart();
       } else {
         await login({ email: email.trim(), password });
       }
-      const next = safeNextPath(new URLSearchParams(window.location.search).get('next'));
       router.push(next);
       router.refresh();
     } catch (caught) {

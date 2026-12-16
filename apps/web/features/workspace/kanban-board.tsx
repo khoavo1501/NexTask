@@ -2,7 +2,9 @@
 
 import type { BoardDto, BoardMemberDetailDto, TaskDto, TaskPriority } from '@nextask/contracts';
 import { useEffect, useRef, useState } from 'react';
+import { EmptyState } from '../../components/empty-state';
 import { IconAlert, IconCalendar, IconCheck, IconPlus, IconSearch } from '../../components/icons';
+import { EmptyKanbanIllustration } from '../../components/illustrations';
 import { dueMeta, initials } from '../../lib/display';
 import {
   dueToneClass,
@@ -236,6 +238,18 @@ export function KanbanBoard({
           </button>
         ) : null}
       </header>
+
+      {tasks.length === 0 && !filtersActive ? (
+        <div className="shrink-0 px-2.5 pt-2.5">
+          <EmptyState
+            size="sm"
+            illustration={<EmptyKanbanIllustration />}
+            illustrationClassName="mx-auto w-full max-w-[156px]"
+            title="Kanban chưa có thẻ"
+            description="Chuyển một ghi chú từ bảng trắng thành task, hoặc bấm + ở đầu cột để thêm thẻ."
+          />
+        </div>
+      ) : null}
 
       <div
         aria-busy={loadingFilters}

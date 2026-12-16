@@ -1,6 +1,6 @@
-import { AcceptInvitation } from '../../../features/invitations/accept-invitation';
+import { redirect } from 'next/navigation';
 
 export default async function InvitationPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
-  return <AcceptInvitation token={token} />;
+  redirect(`/invite/${encodeURIComponent(token)}`);
 }

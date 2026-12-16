@@ -1051,4 +1051,5 @@ Tài liệu này ghi lại thay đổi theo phiên song song với Git. Mỗi m�
   `auth-logo-check.mjs` pass; Docker web healthy, API health `1.1.0`, Mongo `rs0` primary.
   Lưu ý: chạy `build:web` trực tiếp trong phiên agent trên Next 16.4.3 bị Next dừng vì cảnh báo
   bảo mật npm; gỡ biến môi trường agent khỏi lệnh build thì pass, Docker build không bị ảnh hưởng.
-- Không tạo tag `v1.1.0` (chưa được yêu cầu); không push; không commit `README copy.md`.
+- Tạo tag annotated `v1.1` (`NexTask v1.1.0 - public site, dashboard and auth logo`)
+  theo yêu cầu sau docs release merge; không push; không commit `README copy.md`.

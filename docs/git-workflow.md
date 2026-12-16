@@ -440,4 +440,5 @@ Không chạy `git config user.name` hoặc `git config user.email`.
 - Main gate: typecheck/lint/format/build:web pass; full suite 43 file, 194 test ba lần
   59.57/60.99/62.93 s; Playwright `mvp-smoke`, `dashboard-check.mjs` 99/99 và
   `auth-logo-check.mjs` pass; Docker health API `1.1.0`, web healthy.
-- Không tạo tag `v1.1.0` nếu người dùng chưa yêu cầu rõ; không push.
+- Tạo tag annotated `v1.1` (`NexTask v1.1.0 - public site, dashboard and auth logo`)
+  theo yêu cầu ngày 2026-12-16, sau docs release merge; không push.

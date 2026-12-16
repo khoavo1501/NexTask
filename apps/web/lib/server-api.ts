@@ -7,6 +7,7 @@ import {
   itemsResponseSchema,
   reportResponseSchema,
   tasksListResponseSchema,
+  userResponseSchema,
   voteResultsResponseSchema,
   type ActivityDto,
   type BoardDto,
@@ -14,6 +15,7 @@ import {
   type ItemDto,
   type StalledIdeasReportDto,
   type TaskDto,
+  type UserDto,
   type VoteResultsDto,
 } from '@nextask/contracts';
 import type { z } from 'zod';
@@ -140,4 +142,74 @@ export async function fetchRecapServer(
     tasksComplete: taskResult.complete,
     activities: activities.data,
   };
+}
+
+export async function fetchMeServer(cookieHeader: string): Promise<UserDto> {
+  const body = await fetchJsonServer('/auth/me', userResponseSchema, cookieHeader);
+  return body.data;
+}
+
+const DASHBOARD_TASK_PAGE_SIZE = 100;
+const DASHBOARD_MAX_TASK_PAGES = 10;
+
+/** Tải toàn bộ task đang hoạt động của một board cho dashboard (có giới hạn số trang). */
+export async function fetchBoardTasksServer(
+  boardId: string,
+  cookieHeader: string,
+): Promise<{ tasks: TaskDto[]; complete: boolean }> {
+  const tasks: TaskDto[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < DASHBOARD_MAX_TASK_PAGES; page += 1) {
+    const params = new URLSearchParams({ limit: String(DASHBOARD_TASK_PAGE_SIZE) });
+    if (cursor) params.set('cursor', cursor);
+    const body = await fetchJsonServer(
+      `/boards/${boardId}/tasks?${params.toString()}`,
+      tasksListResponseSchema,
+      cookieHeader,
+    );
+    tasks.push(...body.data);
+    if (!body.meta.hasMore || !body.meta.nextCursor) {
+      return { tasks, complete: true };
+    }
+    cursor = body.meta.nextCursor;
+  }
+  return { tasks, complete: false };
+}
+
+export async function fetchBoardMembersServer(
+  boardId: string,
+  cookieHeader: string,
+): Promise<BoardMemberDetailDto[]> {
+  const body = await fetchJsonServer(
+    `/boards/${boardId}/members`,
+    boardMembersResponseSchema,
+    cookieHeader,
+  );
+  return body.data;
+}
+
+export async function fetchBoardVoteResultsServer(
+  boardId: string,
+  cookieHeader: string,
+): Promise<VoteResultsDto> {
+  const body = await fetchJsonServer(
+    `/boards/${boardId}/votes/results?limit=1`,
+    voteResultsResponseSchema,
+    cookieHeader,
+  );
+  return body.data;
+}
+
+export async function fetchBoardActivitiesServer(
+  boardId: string,
+  limit: number,
+  cookieHeader: string,
+): Promise<ActivityDto[]> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  const body = await fetchJsonServer(
+    `/boards/${boardId}/activities?${params.toString()}`,
+    activitiesResponseSchema,
+    cookieHeader,
+  );
+  return body.data;
 }

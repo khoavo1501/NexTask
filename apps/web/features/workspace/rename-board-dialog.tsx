@@ -6,7 +6,7 @@ import { DialogFooter, DialogHeader, FormError, Modal } from '../../components/u
 import { ApiClientError, isVersionConflict, renameBoard } from '../../lib/api';
 
 interface RenameBoardDialogProps {
-  board: BoardDto;
+  board: Pick<BoardDto, '_id' | 'name' | 'version'>;
   onClose: () => void;
   onRenamed: (board: BoardDto) => void;
   onConflict: () => void;

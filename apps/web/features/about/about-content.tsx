@@ -89,7 +89,7 @@ export function AboutContent() {
                 <li>Chuyển note thành thẻ Kanban và theo dõi tới khi xong.</li>
               </ol>
               <p className="mt-3 border-t border-note-line/50 pt-3 text-[12px] font-medium leading-relaxed text-note-ink-soft">
-                {siteName} · Phiên bản 1.0.1 · Mã nguồn mở
+                {siteName} · Phiên bản 1.1.0 · Mã nguồn mở
               </p>
             </aside>
           </div>
@@ -131,7 +131,7 @@ export function AboutContent() {
                 nhật ký hoạt động lưu lại các thao tác promote, demote và hoàn tác.
               </p>
               <p>
-                NexTask là dự án mã nguồn mở ở phiên bản 1.0.1, có thể tự chạy bằng Docker Compose.
+                NexTask là dự án mã nguồn mở ở phiên bản 1.1.0, có thể tự chạy bằng Docker Compose.
                 Toàn bộ mã nguồn, tài liệu kỹ thuật và hướng dẫn triển khai nằm trên GitHub.
               </p>
             </div>

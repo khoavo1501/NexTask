@@ -79,7 +79,7 @@ export default function LandingPage() {
             operatingSystem: 'Web',
             description,
             url: siteUrl.toString(),
-            softwareVersion: '1.0.1',
+            softwareVersion: '1.1.0',
             offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
           }).replace(/</g, '\\u003c'),
         }}

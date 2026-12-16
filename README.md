@@ -2,7 +2,7 @@
 
 **NexTask** là ứng dụng board cộng tác cho team Agile. Nó gộp **whiteboard brainstorm**, **dot voting**, **Kanban** và **activity log** trên cùng một workspace, cho phép chuyển ý tưởng thành task và theo dõi quá trình thực thi theo thời gian thực.
 
-Phiên bản trong workspace: `1.0.1`
+Phiên bản trong workspace: `1.1.0`
 
 ## Tính năng
 

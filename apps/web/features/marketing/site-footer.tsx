@@ -19,7 +19,7 @@ export function SiteFooter() {
               Board retro cho team Agile: bảng trắng, bỏ phiếu bằng chấm và Kanban trên cùng một
               workspace. Từ giấy note đến việc cần làm, đồng bộ theo thời gian thực.
             </p>
-            <p className="mt-3 text-[12.5px] text-ink-3">Phiên bản 1.0.1</p>
+            <p className="mt-3 text-[12.5px] text-ink-3">Phiên bản 1.1.0</p>
           </div>
 
           <nav aria-label="Sản phẩm" className={LINK_GROUP}>

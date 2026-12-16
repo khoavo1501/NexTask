@@ -24,14 +24,15 @@ import {
 import type { Socket } from 'socket.io-client';
 import { AuthHeader } from '../../components/auth-header';
 import { BrandMark } from '../../components/brand-mark';
+import { ErrorCard } from '../../components/error-screen';
 import {
-  IconAlert,
   IconArrowLeft,
   IconCheck,
   IconColumns,
   IconEdit,
   IconEye,
   IconEyeOff,
+  IconRecap,
   IconSettings,
   IconUserPlus,
   IconX,
@@ -55,6 +56,7 @@ import {
   voteItem,
 } from '../../lib/api';
 import { createBoardSocket } from '../../lib/realtime';
+import { OnboardingBoardGuide } from '../onboarding/onboarding-board-guide';
 import { BatchPromoteDialog } from '../whiteboard/batch-promote-dialog';
 import { PromoteDialog } from '../whiteboard/promote-dialog';
 import { Whiteboard } from '../whiteboard/whiteboard';
@@ -106,6 +108,7 @@ export function BoardWorkspace({ boardId }: BoardWorkspaceProps) {
   const [data, setData] = useState<WorkspaceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [errorStatus, setErrorStatus] = useState<number | null>(null);
   const [promoteTarget, setPromoteTarget] = useState<ItemDto | null>(null);
   const [batchPromoteTarget, setBatchPromoteTarget] = useState<ItemDto[] | null>(null);
   const [undoTarget, setUndoTarget] = useState<ActivityDto | null>(null);
@@ -308,6 +311,7 @@ export function BoardWorkspace({ boardId }: BoardWorkspaceProps) {
       if (!silent) {
         setLoading(true);
         setError(null);
+        setErrorStatus(null);
       }
       try {
         const currentFilters = filtersRef.current;
@@ -339,6 +343,7 @@ export function BoardWorkspace({ boardId }: BoardWorkspaceProps) {
           return;
         }
         setError(message);
+        setErrorStatus(caught instanceof ApiClientError ? caught.status : null);
       } finally {
         if (!silent) setLoading(false);
       }
@@ -923,6 +928,8 @@ export function BoardWorkspace({ boardId }: BoardWorkspaceProps) {
   }
 
   if (error || !data) {
+    const forbidden = errorStatus === 403;
+    const missing = errorStatus === 404;
     return (
       <main className="flex min-h-dvh flex-col bg-board text-ink">
         <header className="border-b border-line bg-surface px-4 py-3 sm:px-6">
@@ -937,32 +944,41 @@ export function BoardWorkspace({ boardId }: BoardWorkspaceProps) {
             <AuthHeader compact />
           </div>
         </header>
-        <div className="grid flex-1 place-items-center px-4 py-12">
-          <section className="w-full max-w-[480px] rounded-[12px] border border-line bg-surface p-6">
-            <p className="inline-flex items-center gap-1.5 rounded-[5px] border border-halt/30 bg-halt/10 px-2 py-1 text-[11.5px] font-semibold text-halt">
-              <IconAlert className="size-3.5" />
-              Không mở được board
-            </p>
-            <h1 className="mt-3 font-display text-[24px] font-semibold leading-tight tracking-[-0.01em] text-ink">
-              Board chưa sẵn sàng để mở
-            </h1>
-            <p className="mt-2 text-[13.5px] leading-relaxed text-ink-2">
-              {error ?? 'Board không tồn tại hoặc bạn chưa được cấp quyền.'} Kiểm tra bạn còn đăng
-              nhập đúng tài khoản rồi thử lại.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <button
-                type="button"
-                onClick={() => void loadWorkspace()}
-                className="btn btn-primary"
-              >
-                Thử lại
-              </button>
-              <Link href="/" className="btn btn-secondary">
-                Về danh sách board
-              </Link>
-            </div>
-          </section>
+        <div className="grid flex-1 place-items-center px-4 py-10 sm:py-12">
+          <div className="w-full max-w-[480px]">
+            <ErrorCard
+              variant={forbidden ? 'torn' : 'dropped'}
+              label={forbidden ? '403' : missing ? '404' : '!'}
+              title={
+                forbidden
+                  ? 'Bạn chưa được cấp quyền vào board này'
+                  : missing
+                    ? 'Board này không tồn tại hoặc bạn chưa được mời'
+                    : 'Board chưa sẵn sàng để mở'
+              }
+              description={
+                forbidden
+                  ? 'Board này chỉ dành cho thành viên được mời. Nhờ chủ board gửi link mời hoặc quay về danh sách board của bạn.'
+                  : missing
+                    ? 'Có thể đường dẫn đã đổi, board đã bị xoá, hoặc bạn đang đăng nhập bằng tài khoản chưa được thêm vào board này. Kiểm tra lại tài khoản hoặc nhờ chủ board gửi link mời.'
+                    : `${error ?? 'Không mở được board.'} Kiểm tra kết nối mạng và bạn còn đăng nhập đúng tài khoản rồi thử lại.`
+              }
+              actions={
+                <>
+                  <button
+                    type="button"
+                    onClick={() => void loadWorkspace()}
+                    className="btn btn-primary"
+                  >
+                    Thử lại
+                  </button>
+                  <Link href="/" className="btn btn-secondary">
+                    Về danh sách board
+                  </Link>
+                </>
+              }
+            />
+          </div>
         </div>
       </main>
     );
@@ -1080,6 +1096,15 @@ export function BoardWorkspace({ boardId }: BoardWorkspaceProps) {
               <IconCheck className="size-3.5" />
               <span className="hidden md:inline">Nhiệm vụ của tôi</span>
             </Link>
+            <Link
+              href={`/boards/${boardId}/recap`}
+              aria-label="Tổng kết buổi retro"
+              title="Xem tổng kết buổi retro"
+              className="btn btn-secondary btn-sm"
+            >
+              <IconRecap className="size-3.5" />
+              <span className="hidden md:inline">Tổng kết</span>
+            </Link>
             {isOwner ? (
               <>
                 <button
@@ -1127,6 +1152,12 @@ export function BoardWorkspace({ boardId }: BoardWorkspaceProps) {
           </div>
         </div>
       </header>
+
+      <OnboardingBoardGuide
+        boardId={boardId}
+        noteCount={noteCount}
+        onOpenInvite={() => setShowInvite(true)}
+      />
 
       {notice ? (
         <div

@@ -78,6 +78,30 @@ export function IconX({ className }: IconProps) {
   );
 }
 
+export function IconMenu({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M3.5 6h13M3.5 10h13M3.5 14h13" />
+    </Glyph>
+  );
+}
+
+export function IconPlay({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M6.5 4.4l8.4 5.6-8.4 5.6V4.4z" />
+    </Glyph>
+  );
+}
+
+export function IconExternal({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M11 4h5v5M16 4l-7 7M8.5 5.5H5.5A1.5 1.5 0 004 7v7.5A1.5 1.5 0 005.5 16H13a1.5 1.5 0 001.5-1.5v-3" />
+    </Glyph>
+  );
+}
+
 export function IconSearch({ className }: IconProps) {
   return (
     <Glyph className={className}>
@@ -265,6 +289,35 @@ export function IconEyeOff({ className }: IconProps) {
     <Glyph className={className}>
       <path d="M4.2 5.2C3.1 6.4 2.5 7.6 2.5 7.6s2.8 5 7.5 5c1.1 0 2.1-.2 3-.6M7.3 4.2c.8-.3 1.7-.4 2.7-.4 4.7 0 7.5 5 7.5 5s-.7 1.2-2 2.4" />
       <path d="M8.4 8.4a2.2 2.2 0 013.2 3.2M3.5 3.5l13 13" />
+    </Glyph>
+  );
+}
+
+export function IconCopy({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <rect x="7" y="7" width="9.5" height="10" rx="1.8" />
+      <path d="M13 7V5.3A1.8 1.8 0 0011.2 3.5H5.3A1.8 1.8 0 003.5 5.3v7.4A1.8 1.8 0 005.3 14.5H7" />
+    </Glyph>
+  );
+}
+
+export function IconPrint({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M6 7V4.2A1.2 1.2 0 017.2 3h5.6A1.2 1.2 0 0114 4.2V7" />
+      <rect x="3" y="7" width="14" height="7" rx="1.6" />
+      <path d="M6 11.5h8v4.3A1.2 1.2 0 0112.8 17H7.2A1.2 1.2 0 016 15.8v-4.3z" />
+      <path d="M13.5 9.6h.6" />
+    </Glyph>
+  );
+}
+
+export function IconRecap({ className }: IconProps) {
+  return (
+    <Glyph className={className}>
+      <path d="M5 3.2h7l3.2 3.2v10.4H5V3.2z" />
+      <path d="M12 3.2v3.4h3.2M7.6 10h4.8M7.6 13h4.8M7.6 7.6h1.8" />
     </Glyph>
   );
 }

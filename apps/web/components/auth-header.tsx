@@ -46,6 +46,17 @@ export function AuthHeader({ compact = false }: AuthHeaderProps) {
   }
 
   if (!user) {
+    if (compact) {
+      return (
+        <div className="flex items-center gap-1.5">
+          <span className="sr-only">Đang tải tài khoản…</span>
+          <span
+            aria-hidden="true"
+            className="inline-block h-8 w-[37px] rounded-[7px] border border-line bg-surface-2 sm:w-[71px] md:w-[134px]"
+          />
+        </div>
+      );
+    }
     return <span className="text-[12px] text-ink-3">Đang tải tài khoản…</span>;
   }
 
